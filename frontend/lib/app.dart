@@ -205,6 +205,11 @@ class _AuthenticatedWorkspaceState extends State<_AuthenticatedWorkspace> {
 
     _stages = FunnelStages();
 
+    _settings = SettingsController(
+      stages: _stages,
+      apiClient: widget.apiClient,
+    );
+
     _kanban = KanbanController(
       stages: _stages,
       apiClient: widget.apiClient,

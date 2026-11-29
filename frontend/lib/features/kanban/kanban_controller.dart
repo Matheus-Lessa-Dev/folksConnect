@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/network/api_client.dart';
 import '../../core/funnel_stages.dart';
+import '../settings/settings_controller.dart';
 import 'task.dart';
 
 class KanbanController extends ChangeNotifier {
@@ -11,15 +12,27 @@ class KanbanController extends ChangeNotifier {
     List<KanbanTask>? tasks,
     DateTime Function()? now,
     FunnelStages? stages,
-  })  : stages = stages ?? FunnelStages(),
-        _ownsStages = stages == null,
+    this.settings,
+  })  : stages = stages ?? settings?.stages ?? FunnelStages(),
+        _ownsStages = stages == null && settings == null,
         _tasks = List.of(tasks ?? demoTasks()),
         _now = now ?? DateTime.now {
-    this.stages.addListener(notifyListeners);
+    if (settings != null && !identical(settings!.stages, this.stages)) {
+      throw ArgumentError(
+        'Kanban e configurações devem compartilhar os mesmos estágios.',
+      );
+    }
+
+    if (settings == null) {
+      this.stages.addListener(_stagesChanged);
+    } else {
+      settings!.addListener(_configurationChanged);
+    }
   }
 
   final ApiClient? apiClient;
   final FunnelStages stages;
+  final SettingsController? settings;
   final bool _ownsStages;
 
   bool _isLoading = false;
@@ -115,9 +128,60 @@ class KanbanController extends ChangeNotifier {
       .where((task) => _filter == 'Todos' || task.project == _filter)
       .toList(growable: false);
 
+  List<ChecklistItem> get configuredChecklist => settings == null
+      ? defaultChecklist
+      : settings!.checklist
+      .map((title) => ChecklistItem(title))
+      .toList();
+
+  void _stagesChanged() {
+    for (var index = 0; index < _tasks.length; index++) {
+      final task = _tasks[index];
+
+      _tasks[index] = task.copyWith(
+        stage: stages.clamp(task.stage),
+      );
+    }
+
+    notifyListeners();
+  }
+
+  void _configurationChanged() {
+    final order = settings!.checklist;
+
+    for (var index = 0; index < _tasks.length; index++) {
+      final task = _tasks[index];
+      final items = task.checklist.indexed.toList();
+
+      items.sort((a, b) {
+        final ai = order.indexOf(a.$2.title);
+        final bi = order.indexOf(b.$2.title);
+
+        final comparison = (ai < 0 ? order.length : ai).compareTo(
+          bi < 0 ? order.length : bi,
+        );
+
+        return comparison == 0
+            ? a.$1.compareTo(b.$1)
+            : comparison;
+      });
+
+      _tasks[index] = task.copyWith(
+        stage: stages.clamp(task.stage),
+        checklist: items.map((item) => item.$2).toList(),
+      );
+    }
+
+    notifyListeners();
+  }
+
   @override
   void dispose() {
-    stages.removeListener(notifyListeners);
+    if (settings == null) {
+      stages.removeListener(_stagesChanged);
+    } else {
+      settings!.removeListener(_configurationChanged);
+    }
 
     if (_ownsStages) {
       stages.dispose();

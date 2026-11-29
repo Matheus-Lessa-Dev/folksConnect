@@ -92,7 +92,7 @@ void main() {
       findsOneWidget,
     );
 
-    final profile = find.byType(TextFormField);
+    final profile = find.byType(TextFormField).last;
     await tester.ensureVisible(profile);
     await tester.enterText(profile, 'Perfil revisado para a vaga.');
     await tapVisible(tester, find.text('Salvar'));
@@ -212,8 +212,14 @@ void main() {
       find.byKey(const ValueKey('client-Empresa')),
       'Empresa Exemplo',
     );
+    await tester.enterText(find.byKey(const ValueKey('client-CNPJ')), '12345678000199999');
+    await tester.enterText(find.byKey(const ValueKey('client-Contato')), '1198765432199');
+    expect(find.text('12.345.678/0001-99'), findsOneWidget);
+    expect(find.text('(11) 98765-4321'), findsOneWidget);
     await tapVisible(tester, find.text('Salvar cliente'));
     expect(controller.clients.last.company, 'Empresa Exemplo');
+    expect(controller.clients.last.cnpj, '12.345.678/0001-99');
+    expect(controller.clients.last.contact, '(11) 98765-4321');
     await tapVisible(tester, find.byKey(const Key('vacancy-profile')));
     await tester.enterText(
       find.byKey(const Key('vacancy-profile')),

@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 
 import '../../core/funnel_stages.dart';
@@ -28,6 +27,8 @@ class SettingsUser {
   );
 }
 
+/// Dados de demonstracao, mantidos apenas na sessao autenticada.
+/// Os papeis nao concedem autorizacao no backend.
 class SettingsController extends ChangeNotifier {
   SettingsController({
     this.apiClient,
@@ -87,12 +88,16 @@ class SettingsController extends ChangeNotifier {
     'Editar Etapas do CheckList',
   ];
 
+  SettingsController({FunnelStages? stages})
+    : stages = stages ?? FunnelStages();
+
+  /// Etapas do funil, compartilhadas com Kanban, funil de vagas e dashboard.
+  final FunnelStages stages;
+
   String profileName = '';
   String profileEmail = '';
   String? profileRole;
-
   int _nextId = 5;
-
   List<SettingsUser> _users = [
     SettingsUser(
       id: 1,
@@ -154,6 +159,7 @@ class SettingsController extends ChangeNotifier {
     required List<String> kanban,
     required List<String> funnel,
     required List<String> checklist,
+    List<int?>? funnelPreviousIndices,
   }) {
     List<String> validated(List<String> items) {
       final clean = items.map((item) => item.trim()).toList();
@@ -170,14 +176,16 @@ class SettingsController extends ChangeNotifier {
       return clean;
     }
 
+    // Valide todas as secoes antes de alterar o estado.
     final nextKanban = validated(kanban);
     final nextFunnel = validated(funnel);
     final nextChecklist = validated(checklist);
 
     _kanbanStages = nextKanban;
-    _checklist = nextChecklist;
-
     stages.update(nextFunnel);
+    _checklist = nextChecklist;
+    stages.update(nextFunnel, previousIndices: funnelPreviousIndices);
+    notifyListeners();
   }
 
   bool hasEmail(String email) => _users.any(

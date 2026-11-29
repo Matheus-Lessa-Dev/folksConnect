@@ -16,7 +16,7 @@ class VacancyFunnelController extends ChangeNotifier {
         _vacancies = List.of(
           vacancies ?? demoVacancies(now ?? DateTime.now()),
         ) {
-    this.stages.addListener(notifyListeners);
+    this.stages.addListener(_stagesChanged);
   }
 
   final ApiClient? apiClient;
@@ -65,11 +65,35 @@ class VacancyFunnelController extends ChangeNotifier {
   ];
 
   List<FunnelVacancy> get vacancies => List.unmodifiable(_vacancies);
+
   List<VacancyClient> get clients => List.unmodifiable(_clients);
+
+  void _stagesChanged() {
+    for (var index = 0; index < _vacancies.length; index++) {
+      final vacancy = _vacancies[index];
+
+      _vacancies[index] = FunnelVacancy(
+        id: vacancy.id,
+        role: vacancy.role,
+        company: vacancy.company,
+        assignee: vacancy.assignee,
+        stage: stages.clamp(vacancy.stage),
+        applicants: vacancy.applicants,
+        idealPercentage: vacancy.idealPercentage,
+        screeningErrors: vacancy.screeningErrors,
+        start: vacancy.start,
+        end: vacancy.end,
+        profile: vacancy.profile,
+        channels: vacancy.channels,
+      );
+    }
+
+    notifyListeners();
+  }
 
   @override
   void dispose() {
-    stages.removeListener(notifyListeners);
+    stages.removeListener(_stagesChanged);
 
     if (_ownsStages) {
       stages.dispose();
@@ -84,13 +108,20 @@ class VacancyFunnelController extends ChangeNotifier {
         required DateTime end,
         required String profile,
         required List<String> channels,
+        int? applicants,
+        int? idealPercentage,
+        int? screeningErrors,
       }) {
-    final index = _vacancies.indexWhere((item) => item.id == vacancy.id);
+    final index = _vacancies.indexWhere(
+          (item) => item.id == vacancy.id,
+    );
 
     if (index == -1) return;
 
     if (end.isBefore(start)) {
-      throw ArgumentError('O fim deve ser igual ou posterior ao início.');
+      throw ArgumentError(
+        'O fim deve ser igual ou posterior ao início.',
+      );
     }
 
     if (profile.trim().isEmpty) {
@@ -105,9 +136,9 @@ class VacancyFunnelController extends ChangeNotifier {
       company: current.company,
       assignee: current.assignee,
       stage: current.stage,
-      applicants: current.applicants,
-      idealPercentage: current.idealPercentage,
-      screeningErrors: current.screeningErrors,
+      applicants: applicants ?? current.applicants,
+      idealPercentage: idealPercentage ?? current.idealPercentage,
+      screeningErrors: screeningErrors ?? current.screeningErrors,
       start: start,
       end: end,
       profile: profile.trim(),
@@ -118,12 +149,14 @@ class VacancyFunnelController extends ChangeNotifier {
   }
 
   void addClient(VacancyClient client) {
-    if (client.company.trim().isEmpty) {
+    final company = client.company.trim();
+
+    if (company.isEmpty) {
       throw ArgumentError('Informe a empresa.');
     }
 
     if (_clients.any(
-          (item) => item.company.toLowerCase() == client.company.toLowerCase(),
+          (item) => item.company.trim().toLowerCase() == company.toLowerCase(),
     )) {
       throw ArgumentError('Este cliente já está cadastrado.');
     }
@@ -142,28 +175,38 @@ class VacancyFunnelController extends ChangeNotifier {
     required List<String> channels,
   }) {
     if (role.trim().isEmpty || profile.trim().isEmpty) {
-      throw ArgumentError('Informe o cargo e o perfil desejado.');
+      throw ArgumentError(
+        'Informe o cargo e o perfil desejado.',
+      );
     }
 
-    if (!_clients.any((client) => client.company == company) ||
+    if (!_clients.any(
+          (client) => client.company.trim() == company.trim(),
+    ) ||
         !assignees.contains(assignee)) {
-      throw ArgumentError('Selecione um cliente e um responsável válidos.');
+      throw ArgumentError(
+        'Selecione um cliente e um responsável válidos.',
+      );
     }
 
     if (end.isBefore(start)) {
-      throw ArgumentError('O fim deve ser igual ou posterior ao início.');
+      throw ArgumentError(
+        'O fim deve ser igual ou posterior ao início.',
+      );
     }
 
     if (channels.isEmpty ||
         channels.any((channel) => channel.trim().isEmpty)) {
-      throw ArgumentError('Selecione ao menos um canal de divulgação.');
+      throw ArgumentError(
+        'Selecione ao menos um canal de divulgação.',
+      );
     }
 
     _vacancies.add(
       FunnelVacancy(
         id: 'vacancy-${DateTime.now().microsecondsSinceEpoch}-${_sequence++}',
         role: role.trim(),
-        company: company,
+        company: company.trim(),
         profile: profile.trim(),
         assignee: assignee,
         start: start,
