@@ -226,6 +226,11 @@ class KanbanController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void remove(String id) {
+    _tasks.removeWhere((task) => task.id == id);
+    notifyListeners();
+  }
+
   void update(KanbanTask task) {
     final index = _tasks.indexWhere((item) => item.id == task.id);
     if (index < 0) return;

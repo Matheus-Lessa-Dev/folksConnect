@@ -194,6 +194,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                         const SizedBox(height: 18),
                         _option(
+                          'Permissões por Cargo',
+                          'Visualizar e configurar as permissões de acesso associadas a cada cargo.',
+                          () => _sheet<void>(
+                            context,
+                            _RolePermissionsSheet(controller: widget.controller),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        _option(
                           'Novo usuário',
                           'Cadastrar um usuário e configurar os papéis de acesso.',
                           () => _sheet<void>(
@@ -676,6 +685,7 @@ class _NewUserSheetState extends State<_NewUserSheet> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _email = TextEditingController();
+  final _password = TextEditingController();
   String _role = 'Analista';
   final _permissions = <String>{'Cadastrar Tarefas'};
 
@@ -683,6 +693,7 @@ class _NewUserSheetState extends State<_NewUserSheet> {
   void dispose() {
     _name.dispose();
     _email.dispose();
+    _password.dispose();
     super.dispose();
   }
 
@@ -692,6 +703,7 @@ class _NewUserSheetState extends State<_NewUserSheet> {
       name: _name.text,
       email: _email.text,
       role: _role,
+      password: _password.text.isEmpty ? '12345' : _password.text,
       permissions: _permissions,
     );
     Navigator.pop(context);
@@ -738,6 +750,15 @@ class _NewUserSheetState extends State<_NewUserSheet> {
             }
             return null;
           },
+        ),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: _password,
+          obscureText: true,
+          decoration: const InputDecoration(
+            labelText: 'SENHA (PADRÃO: 12345)',
+            hintText: 'Deixe em branco para usar 12345',
+          ),
         ),
         const SizedBox(height: 16),
         DropdownButtonFormField<String>(
@@ -791,4 +812,81 @@ class _NewUserSheetState extends State<_NewUserSheet> {
       ],
     ),
   );
+}
+
+class _RolePermissionsSheet extends StatefulWidget {
+  const _RolePermissionsSheet({required this.controller});
+  final SettingsController controller;
+
+  @override
+  State<_RolePermissionsSheet> createState() => _RolePermissionsSheetState();
+}
+
+class _RolePermissionsSheetState extends State<_RolePermissionsSheet> {
+  String _selectedRole = SettingsController.roles.first;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.controller,
+      builder: (context, _) {
+        final currentPermissions =
+            widget.controller.rolePermissions[_selectedRole] ?? const {};
+        return _SheetBody(
+          title: 'Permissões por Cargo',
+          children: [
+            DropdownButtonFormField<String>(
+              initialValue: _selectedRole,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'SELECIONE O CARGO'),
+              items: SettingsController.roles
+                  .map((role) => DropdownMenuItem(value: role, child: Text(role)))
+                  .toList(),
+              onChanged: (value) {
+                if (value != null) setState(() => _selectedRole = value);
+              },
+            ),
+            const SizedBox(height: 20),
+            const Text(
+              'PERMISSÕES ATRIBUÍDAS',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: FolksColors.muted,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: SettingsController.availablePermissions
+                  .map(
+                    (permission) => FilterChip(
+                      label: Text(permission, style: const TextStyle(fontSize: 12)),
+                      selected: currentPermissions.contains(permission),
+                      showCheckmark: false,
+                      selectedColor: FolksColors.primary,
+                      backgroundColor: FolksColors.field,
+                      side: BorderSide.none,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      onSelected: (selected) {
+                        final next = Set<String>.from(currentPermissions);
+                        if (selected) {
+                          next.add(permission);
+                        } else {
+                          next.remove(permission);
+                        }
+                        widget.controller.updateRolePermissions(_selectedRole, next);
+                      },
+                    ),
+                  )
+                  .toList(),
+            ),
+            const SizedBox(height: 24),
+          ],
+        );
+      },
+    );
+  }
 }

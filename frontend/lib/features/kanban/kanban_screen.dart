@@ -60,6 +60,43 @@ class _KanbanScreenState extends State<KanbanScreen> {
     TaskDetailsSheet(controller: _controller, taskId: task.id),
   );
 
+  Future<void> _deleteTask(KanbanTask task) async {
+    final canDelete = _controller.settings?.can('Excluir Tarefas') ?? true;
+    if (!canDelete) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Você não possui permissão para excluir tarefas.'),
+        ),
+      );
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Apagar tarefa?'),
+        content: Text('Deseja realmente apagar a tarefa "${task.title}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Apagar', style: TextStyle(color: FolksColors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      _controller.remove(task.id);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tarefa apagada com sucesso.')),
+      );
+    }
+  }
+
   Widget _card(KanbanTask task, {bool showStageLabels = false}) => TaskCard(
     task: task,
     stages: _controller.stages.names,
@@ -72,6 +109,7 @@ class _KanbanScreenState extends State<KanbanScreen> {
         SnackBar(content: Text('Tarefa movida para ${status.label}.')),
       );
     },
+    onDelete: () => _deleteTask(task),
   );
 
   Widget _board() => LayoutBuilder(

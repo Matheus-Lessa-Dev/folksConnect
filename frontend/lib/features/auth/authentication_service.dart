@@ -1,7 +1,7 @@
 import '../../core/network/api_client.dart';
 
 abstract interface class AuthenticationService {
-  Future<void> signIn({required String username, required String password});
+  Future<String?> signIn({required String username, required String password});
 }
 
 class AuthenticationUnavailable implements Exception {
@@ -18,14 +18,22 @@ class DemoAuthenticationService implements AuthenticationService {
   const DemoAuthenticationService();
 
   @override
-  Future<void> signIn({
+  Future<String?> signIn({
     required String username,
     required String password,
   }) async {
-    if (username.trim().toLowerCase() != 'joabe@gmail.com' ||
-        password != '12345') {
+    final clean = username.trim().toLowerCase();
+    const validEmails = {
+      'joabe@gmail.com': 'Joabe',
+      'ana@example.com': 'Ana Munaro',
+      'matheus@example.com': 'Matheus Lessa',
+      'eduarda@example.com': 'Eduarda Oliveira',
+      'joao@example.com': 'João Francisco',
+    };
+    if (!validEmails.containsKey(clean) || password != '12345') {
       throw const InvalidCredentials();
     }
+    return validEmails[clean];
   }
 }
 
@@ -34,8 +42,8 @@ class UnavailableAuthenticationService implements AuthenticationService {
   const UnavailableAuthenticationService();
 
   @override
-  Future<void> signIn({required String username, required String password}) {
-    return Future<void>.error(const AuthenticationUnavailable());
+  Future<String?> signIn({required String username, required String password}) {
+    return Future<String?>.error(const AuthenticationUnavailable());
   }
 }
 
@@ -45,7 +53,7 @@ class HttpAuthenticationService implements AuthenticationService {
   final ApiClient apiClient;
 
   @override
-  Future<void> signIn({
+  Future<String?> signIn({
     required String username,
     required String password,
   }) async {
@@ -56,8 +64,12 @@ class HttpAuthenticationService implements AuthenticationService {
       });
 
       final token = response['token'] as String?;
+      final usuario = response['usuario'] as Map<String, dynamic>?;
+      final nome = usuario?['nome'] as String?;
+
       if (token != null) {
         apiClient.setToken(token);
+        return nome ?? username.split('@').first;
       } else {
         throw const InvalidCredentials();
       }

@@ -43,6 +43,7 @@ class _FolksConnectAppState extends State<FolksConnectApp> {
     '/configuracoes',
   };
   bool _authenticated = false;
+  String? _loggedInUserName;
 
   late final _router = GoRouter(
     redirect: (context, state) {
@@ -71,8 +72,9 @@ class _FolksConnectAppState extends State<FolksConnectApp> {
         path: '/login',
         builder: (context, state) => LoginScreen(
           authentication: widget.authentication,
-          onAuthenticated: () {
+          onAuthenticated: (name) {
             _authenticated = true;
+            _loggedInUserName = name;
             final destination = state.uri.queryParameters['redirect'];
             context.go(
               _workspaceRoutes.contains(destination)
@@ -83,13 +85,18 @@ class _FolksConnectAppState extends State<FolksConnectApp> {
         ),
       ),
       ShellRoute(
-        builder: (context, state, child) =>
-            _AuthenticatedWorkspace(apiClient: widget.apiClient, child: child),
+        builder: (context, state, child) => _AuthenticatedWorkspace(
+          apiClient: widget.apiClient,
+          userName: _loggedInUserName,
+          child: child,
+        ),
         routes: [
           GoRoute(
             path: _homeRoute,
-            builder: (context, state) =>
-                HomeScreen(controller: _WorkspaceScope.of(context)._kanban),
+            builder: (context, state) => HomeScreen(
+              controller: _WorkspaceScope.of(context)._kanban,
+              userName: _WorkspaceScope.of(context).userName,
+            ),
           ),
           GoRoute(
             path: '/kanban',
@@ -184,9 +191,14 @@ class _StartupFlowState extends State<_StartupFlow> {
 }
 
 class _AuthenticatedWorkspace extends StatefulWidget {
-  const _AuthenticatedWorkspace({required this.child, this.apiClient});
+  const _AuthenticatedWorkspace({
+    required this.child,
+    this.apiClient,
+    this.userName,
+  });
   final Widget child;
   final ApiClient? apiClient;
+  final String? userName;
 
   @override
   State<_AuthenticatedWorkspace> createState() =>
@@ -199,6 +211,8 @@ class _AuthenticatedWorkspaceState extends State<_AuthenticatedWorkspace> {
   late final VacancyFunnelController _funnel;
   late final SettingsController _settings;
 
+  String? get userName => widget.userName;
+
   @override
   void initState() {
     super.initState();
@@ -209,6 +223,21 @@ class _AuthenticatedWorkspaceState extends State<_AuthenticatedWorkspace> {
       stages: _stages,
       apiClient: widget.apiClient,
     );
+
+    final name = widget.userName?.trim().toLowerCase();
+    if (name != null) {
+      if (name.contains('ana')) {
+        _settings.activeEmail = 'ana@example.com';
+      } else if (name.contains('matheus')) {
+        _settings.activeEmail = 'matheus@example.com';
+      } else if (name.contains('eduarda')) {
+        _settings.activeEmail = 'eduarda@example.com';
+      } else if (name.contains('joão') || name.contains('joao')) {
+        _settings.activeEmail = 'joao@example.com';
+      } else if (name.contains('joabe')) {
+        _settings.activeEmail = 'joabe@gmail.com';
+      }
+    }
 
     _kanban = KanbanController(
       stages: _stages,
@@ -246,6 +275,8 @@ class _WorkspaceScope extends InheritedWidget {
 
   static _AuthenticatedWorkspaceState of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_WorkspaceScope>()!.workspace;
+
+  String? get userName => workspace.widget.userName;
 
   @override
   bool updateShouldNotify(_WorkspaceScope oldWidget) =>

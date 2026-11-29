@@ -52,15 +52,24 @@ Future<void> main() async {
         }
 
         // Validação com Bcrypt (compara a senha recebida com o Hash + Salt armazenado)
-        if (email.toLowerCase() == 'joabe@gmail.com') {
+        final validEmails = {
+          'joabe@gmail.com': 'Joabe',
+          'ana@example.com': 'Ana Munaro',
+          'matheus@example.com': 'Matheus Lessa',
+          'eduarda@example.com': 'Eduarda Oliveira',
+          'joao@example.com': 'João Francisco',
+        };
+
+        final lowerEmail = email.toLowerCase().trim();
+        if (validEmails.containsKey(lowerEmail)) {
           final bool senhaValida = BCrypt.checkpw(senha, _demoUserHash);
           if (senhaValida) {
             return _jsonResponse({
               'token': 'jwt_token_exemplo_folks_connect_123456',
               'usuario': {
                 'id': 1,
-                'email': email,
-                'nome': 'Joabe',
+                'email': lowerEmail,
+                'nome': validEmails[lowerEmail],
               },
             });
           }

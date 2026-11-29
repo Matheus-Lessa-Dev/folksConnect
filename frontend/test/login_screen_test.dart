@@ -14,11 +14,12 @@ class _PendingAuthentication implements AuthenticationService {
   String? password;
 
   @override
-  Future<void> signIn({required String username, required String password}) {
+  Future<String?> signIn({required String username, required String password}) async {
     calls++;
     this.username = username;
     this.password = password;
-    return result.future;
+    await result.future;
+    return 'Test User';
   }
 }
 

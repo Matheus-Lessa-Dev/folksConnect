@@ -177,6 +177,7 @@ class TaskCard extends StatelessWidget {
     required this.task,
     required this.onOpen,
     required this.onMove,
+    required this.onDelete,
     required this.stages,
     required this.boardStatuses,
     this.showStageLabels = false,
@@ -186,6 +187,7 @@ class TaskCard extends StatelessWidget {
   final List<BoardStatus> boardStatuses;
   final VoidCallback onOpen;
   final ValueChanged<BoardStatus> onMove;
+  final VoidCallback onDelete;
   final bool showStageLabels;
 
   @override
@@ -222,7 +224,7 @@ class TaskCard extends StatelessWidget {
                     fontSize: 10,
                   ),
                 ),
-                PopupMenuButton<BoardStatus>(
+                PopupMenuButton<Object>(
                   tooltip: 'Mover tarefa',
                   style: IconButton.styleFrom(
                     minimumSize: const Size(32, 24),
@@ -235,16 +237,30 @@ class TaskCard extends StatelessWidget {
                     color: FolksColors.muted,
                   ),
                   padding: EdgeInsets.zero,
-                  onSelected: onMove,
-                  itemBuilder: (_) => boardStatuses
-                      .where((status) => status != task.status)
-                      .map(
-                        (status) => PopupMenuItem(
-                          value: status,
-                          child: Text('Mover para ${status.label}'),
+                  onSelected: (value) {
+                    if (value is BoardStatus) {
+                      onMove(value);
+                    } else if (value == 'delete') {
+                      onDelete();
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    ...boardStatuses
+                        .where((status) => status != task.status)
+                        .map(
+                          (status) => PopupMenuItem<Object>(
+                            value: status,
+                            child: Text('Mover para ${status.label}'),
+                          ),
                         ),
-                      )
-                      .toList(),
+                    const PopupMenuItem<Object>(
+                      value: 'delete',
+                      child: Text(
+                        'Apagar tarefa',
+                        style: TextStyle(color: FolksColors.red),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
