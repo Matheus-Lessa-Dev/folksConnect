@@ -214,6 +214,7 @@ class VacancyFunnelController extends ChangeNotifier {
       ),
     );
 
+    settings?.addJobRole(role.trim());
     notifyListeners();
   }
 

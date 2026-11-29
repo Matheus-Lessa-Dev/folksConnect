@@ -158,7 +158,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
         _select(
           'Cargo',
           _role,
-          KanbanController.roles,
+          widget.controller.roles,
           (value) => _role = value,
         ),
         _select(
