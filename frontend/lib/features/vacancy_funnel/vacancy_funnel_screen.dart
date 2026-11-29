@@ -74,66 +74,69 @@ class _VacancyFunnelScreenState extends State<VacancyFunnelScreen> {
             Expanded(
               child: Stack(
                 children: [
-                Positioned.fill(
-                child: ListenableBuilder(
-                listenable: _controller,
-                builder: (context, _) {
-                  final vacancies = _controller.vacancies;
-                  if (vacancies.isEmpty) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text('Nenhuma vaga cadastrada.'),
-                            const SizedBox(height: 8),
-                            TextButton(
-                              onPressed: _create,
-                              child: const Text('Cadastrar primeira vaga'),
+                  Positioned.fill(
+                    child: ListenableBuilder(
+                      listenable: _controller,
+                      builder: (context, _) {
+                        final vacancies = _controller.vacancies;
+                        if (vacancies.isEmpty) {
+                          return Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text('Nenhuma vaga cadastrada.'),
+                                  const SizedBox(height: 8),
+                                  TextButton(
+                                    onPressed: _create,
+                                    child: const Text(
+                                      'Cadastrar primeira vaga',
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }
-                  return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 48),
-                    itemCount: vacancies.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 16),
-                    itemBuilder: (_, index) => Align(
-                      alignment: Alignment.topCenter,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 700),
-                        child: _VacancyCard(
-                          vacancies[index],
-                          stages: _controller.stages.names,
-                          onTap: () => _open(vacancies[index]),
-                        ),
+                          );
+                        }
+                        return ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 48),
+                          itemCount: vacancies.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 16),
+                          itemBuilder: (_, index) => Align(
+                            alignment: Alignment.topCenter,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 700),
+                              child: _VacancyCard(
+                                vacancies[index],
+                                stages: _controller.stages.names,
+                                onTap: () => _open(vacancies[index]),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  Positioned(
+                    right: 28,
+                    bottom: 15,
+                    child: SizedBox(
+                      width: 49,
+                      height: 49,
+                      child: FloatingActionButton.small(
+                        heroTag: 'new-vacancy',
+                        tooltip: 'Nova vaga',
+                        backgroundColor: FolksColors.gold,
+                        foregroundColor: FolksColors.white,
+                        shape: const CircleBorder(),
+                        onPressed: _create,
+                        child: const Icon(Icons.add, size: 28),
                       ),
                     ),
-                  );
-                },
-              ),
-              ),
-              Positioned(
-                right: 28,
-                bottom: 15,
-                child: SizedBox(
-                width: 49,
-                height: 49,
-                child: FloatingActionButton.small(
-                heroTag: 'new-vacancy',
-                tooltip: 'Nova vaga',
-                backgroundColor: FolksColors.gold,
-                foregroundColor: FolksColors.white,
-                shape: const CircleBorder(),
-                onPressed: _create,
-                child: const Icon(Icons.add, size: 28),
-              ),
-              ),
-              ),
-              ],
+                  ),
+                ],
               ),
             ),
             const FolksNavigation(selectedRoute: '/funil-vagas'),
@@ -145,11 +148,7 @@ class _VacancyFunnelScreenState extends State<VacancyFunnelScreen> {
 }
 
 class _VacancyCard extends StatelessWidget {
-  const _VacancyCard(
-    this.vacancy, {
-    required this.stages,
-    required this.onTap,
-  });
+  const _VacancyCard(this.vacancy, {required this.stages, required this.onTap});
   final FunnelVacancy vacancy;
   final List<String> stages;
   final VoidCallback onTap;

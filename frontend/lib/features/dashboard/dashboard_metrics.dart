@@ -8,12 +8,12 @@ class DashboardMetrics {
     int days, {
     int? stageCount,
   }) : activities = List.filled(stageCount ?? FunnelStages.defaults.length, 0),
-      daily = List.generate(
-        days,
-        (index) => DailyDeliveries(
-          DateTime(now.year, now.month, now.day - days + 1 + index),
-        ),
-      ) {
+       daily = List.generate(
+         days,
+         (index) => DailyDeliveries(
+           DateTime(now.year, now.month, now.day - days + 1 + index),
+         ),
+       ) {
     final byDay = {for (final bucket in daily) bucket.date: bucket};
     for (final task in tasks) {
       if (task.status != BoardStatus.done) {

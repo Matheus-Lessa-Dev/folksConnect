@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/network/api_client.dart';
 import 'core/funnel_stages.dart';
 import 'core/theme/folks_theme.dart';
 import 'features/auth/authentication_service.dart';
@@ -22,9 +23,11 @@ class FolksConnectApp extends StatefulWidget {
   const FolksConnectApp({
     super.key,
     this.authentication = const DemoAuthenticationService(),
+    this.apiClient,
   });
 
   final AuthenticationService authentication;
+  final ApiClient? apiClient;
 
   @override
   State<FolksConnectApp> createState() => _FolksConnectAppState();
@@ -81,7 +84,7 @@ class _FolksConnectAppState extends State<FolksConnectApp> {
       ),
       ShellRoute(
         builder: (context, state, child) =>
-            _AuthenticatedWorkspace(child: child),
+            _AuthenticatedWorkspace(apiClient: widget.apiClient, child: child),
         routes: [
           GoRoute(
             path: _homeRoute,
@@ -181,8 +184,9 @@ class _StartupFlowState extends State<_StartupFlow> {
 }
 
 class _AuthenticatedWorkspace extends StatefulWidget {
-  const _AuthenticatedWorkspace({required this.child});
+  const _AuthenticatedWorkspace({required this.child, this.apiClient});
   final Widget child;
+  final ApiClient? apiClient;
 
   @override
   State<_AuthenticatedWorkspace> createState() =>
@@ -190,10 +194,33 @@ class _AuthenticatedWorkspace extends StatefulWidget {
 }
 
 class _AuthenticatedWorkspaceState extends State<_AuthenticatedWorkspace> {
-  final _stages = FunnelStages();
-  late final _kanban = KanbanController(stages: _stages, settings: _settings);
-  late final _funnel = VacancyFunnelController(stages: _stages);
-  late final _settings = SettingsController(stages: _stages);
+  late final FunnelStages _stages;
+  late final KanbanController _kanban;
+  late final VacancyFunnelController _funnel;
+  late final SettingsController _settings;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _stages = FunnelStages();
+
+    _settings = SettingsController(
+      stages: _stages,
+      apiClient: widget.apiClient,
+    );
+
+    _kanban = KanbanController(
+      stages: _stages,
+      settings: _settings,
+      apiClient: widget.apiClient,
+    )..fetchTasks();
+
+    _funnel = VacancyFunnelController(
+      stages: _stages,
+      apiClient: widget.apiClient,
+    )..fetchVacancies();
+  }
 
   @override
   void dispose() {

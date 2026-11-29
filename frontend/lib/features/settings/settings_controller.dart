@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
+
 import '../../core/funnel_stages.dart';
+import '../../core/network/api_client.dart';
 
 class SettingsUser {
   SettingsUser({
@@ -28,7 +30,42 @@ class SettingsUser {
 /// Dados de demonstracao, mantidos apenas na sessao autenticada.
 /// Os papeis nao concedem autorizacao no backend.
 class SettingsController extends ChangeNotifier {
+  SettingsController({this.apiClient, FunnelStages? stages})
+    : stages = stages ?? FunnelStages(),
+      _ownsStages = stages == null {
+    this.stages.addListener(notifyListeners);
+  }
+
+  final ApiClient? apiClient;
+  final FunnelStages stages;
+  final bool _ownsStages;
+
+  bool _isLoading = false;
+  bool get isLoading => _isLoading;
+
+  Future<void> fetchUsers() async {
+    if (apiClient == null) return;
+
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      final response = await apiClient!.get('/usuarios') as List;
+
+      debugPrint(
+        'Usuários recebidos: ${response.length}. '
+        'Conversão para SettingsUser ainda não implementada.',
+      );
+    } catch (e) {
+      debugPrint('Erro ao buscar usuários: $e');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   static const roles = ['Assistente', 'Gerente', 'Analista', 'Diretor'];
+
   static const availablePermissions = [
     'Importar Planilha',
     'Cadastrar Tarefas',
@@ -43,12 +80,6 @@ class SettingsController extends ChangeNotifier {
     'Cadastrar Etapas do CheckList',
     'Editar Etapas do CheckList',
   ];
-
-  SettingsController({FunnelStages? stages})
-    : stages = stages ?? FunnelStages();
-
-  /// Etapas do funil, compartilhadas com Kanban, funil de vagas e dashboard.
-  final FunnelStages stages;
 
   String profileName = '';
   String profileEmail = '';
@@ -80,12 +111,14 @@ class SettingsController extends ChangeNotifier {
       role: 'Diretor',
     ),
   ];
+
   List<String> _kanbanStages = [
     'A fazer',
     'Em andamento',
     'Aguardando',
     'Concluído',
   ];
+
   List<String> _checklist = [
     'Coletar currículos inscritos',
     'Filtrar por requisitos mínimos',
@@ -98,6 +131,17 @@ class SettingsController extends ChangeNotifier {
   List<String> get funnelStages => stages.names;
   List<String> get checklist => List.unmodifiable(_checklist);
 
+  @override
+  void dispose() {
+    stages.removeListener(notifyListeners);
+
+    if (_ownsStages) {
+      stages.dispose();
+    }
+
+    super.dispose();
+  }
+
   void saveConfiguration({
     required List<String> kanban,
     required List<String> funnel,
@@ -106,6 +150,7 @@ class SettingsController extends ChangeNotifier {
   }) {
     List<String> validated(List<String> items) {
       final clean = items.map((item) => item.trim()).toList();
+
       if (clean.isEmpty ||
           clean.any((item) => item.isEmpty) ||
           clean.map((item) => item.toLowerCase()).toSet().length !=
@@ -114,6 +159,7 @@ class SettingsController extends ChangeNotifier {
           'Cada seção precisa de itens preenchidos e sem repetição.',
         );
       }
+
       return clean;
     }
 
@@ -121,6 +167,7 @@ class SettingsController extends ChangeNotifier {
     final nextKanban = validated(kanban);
     final nextFunnel = validated(funnel);
     final nextChecklist = validated(checklist);
+
     _kanbanStages = nextKanban;
     _checklist = nextChecklist;
     stages.update(nextFunnel, previousIndices: funnelPreviousIndices);
@@ -146,6 +193,7 @@ class SettingsController extends ChangeNotifier {
         'Dados de usuário inválidos ou e-mail já cadastrado.',
       );
     }
+
     _users = [
       ..._users,
       SettingsUser(
@@ -156,15 +204,20 @@ class SettingsController extends ChangeNotifier {
         permissions: permissions,
       ),
     ];
+
     notifyListeners();
   }
 
   void changeRole(int id, String role) {
-    if (!roles.contains(role)) throw ArgumentError.value(role);
+    if (!roles.contains(role)) {
+      throw ArgumentError.value(role);
+    }
+
     _users = [
       for (final user in _users)
         if (user.id == id) user.withRole(role) else user,
     ];
+
     notifyListeners();
   }
 

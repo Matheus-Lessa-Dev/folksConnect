@@ -162,7 +162,7 @@ void main() {
     addTearDown(controller.dispose);
     await mount(tester, controller);
     expect(find.text('Nenhuma vaga cadastrada.'), findsOneWidget);
-    await tester.tap(find.byTooltip('Nova vaga'));
+    await tester.tap(find.text('Cadastrar primeira vaga'));
     await tester.pumpAndSettle();
     expect(find.text('Início:'), findsOneWidget);
     expect(find.text('Fim:'), findsOneWidget);
@@ -256,7 +256,7 @@ void main() {
     final controller = VacancyFunnelController(vacancies: []);
     addTearDown(controller.dispose);
     await mount(tester, controller);
-    await tester.tap(find.text('+ Vaga'));
+    await tester.tap(find.byTooltip('Nova vaga'));
     await tester.pumpAndSettle();
     await tapVisible(
       tester,
@@ -341,7 +341,7 @@ void main() {
         addTearDown(controller.dispose);
         await mount(tester, controller, size: size, textScale: 2);
         expect(tester.takeException(), isNull);
-        await tester.tap(find.text('+ Vaga'));
+        await tester.tap(find.byTooltip('Nova vaga'));
         await tester.pumpAndSettle();
         await tapVisible(tester, find.text('Cadastrar Vagas'));
         expect(tester.takeException(), isNull);
