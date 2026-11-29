@@ -132,17 +132,33 @@ class SettingsController extends ChangeNotifier {
     'Spotty',
   ];
 
+  final List<String> _jobRoles = [
+    'Analista Financeiro Jr.',
+    'Desenvolvedor Sênior',
+    'HelpDesk',
+  ];
+
   List<SettingsUser> get users => List.unmodifiable(_users);
   List<String> get kanbanStages => List.unmodifiable(_kanbanStages);
   List<String> get funnelStages => stages.names;
   List<String> get checklist => List.unmodifiable(_checklist);
   List<String> get companies => List.unmodifiable(_companies);
+  List<String> get jobRoles => List.unmodifiable(_jobRoles);
 
   void addCompany(String name) {
     final clean = name.trim();
     if (clean.isEmpty) return;
     if (!_companies.any((item) => item.toLowerCase() == clean.toLowerCase())) {
       _companies.add(clean);
+      notifyListeners();
+    }
+  }
+
+  void addJobRole(String name) {
+    final clean = name.trim();
+    if (clean.isEmpty) return;
+    if (!_jobRoles.any((item) => item.toLowerCase() == clean.toLowerCase())) {
+      _jobRoles.add(clean);
       notifyListeners();
     }
   }

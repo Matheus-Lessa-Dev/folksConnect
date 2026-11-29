@@ -89,11 +89,13 @@ class KanbanController extends ChangeNotifier {
 
   List<String> get companies => settings?.companies ?? defaultCompanies;
 
-  static const roles = [
+  static const defaultRoles = [
     'Analista Financeiro Jr.',
     'Desenvolvedor Sênior',
     'HelpDesk',
   ];
+
+  List<String> get roles => settings?.jobRoles ?? defaultRoles;
 
   static const assignees = [
     'Ana Munaro — Assistente',
@@ -261,7 +263,7 @@ class KanbanController extends ChangeNotifier {
         title: 'Triagem — Analista Financeiro Jr.',
         project: 'Recrutamento',
         company: defaultCompanies.first,
-        role: roles.first,
+        role: defaultRoles.first,
         assignee: assignees[1],
         start: day,
         end: day.add(const Duration(days: 2)),
@@ -275,7 +277,7 @@ class KanbanController extends ChangeNotifier {
         title: 'Triagem de currículos',
         project: 'Triagem',
         company: defaultCompanies[1],
-        role: roles[1],
+        role: defaultRoles[1],
         assignee: assignees.first,
         start: day,
         end: day.add(const Duration(days: 3)),
@@ -287,7 +289,7 @@ class KanbanController extends ChangeNotifier {
         title: 'Consultoria — acompanhamento da equipe',
         project: 'Consultoria',
         company: defaultCompanies[2],
-        role: roles[2],
+        role: defaultRoles[2],
         assignee: assignees[2],
         start: day,
         end: day.add(const Duration(days: 4)),
@@ -298,7 +300,7 @@ class KanbanController extends ChangeNotifier {
         title: 'Entrevistas — Desenvolvedor Sênior',
         project: 'Recrutamento',
         company: defaultCompanies[1],
-        role: roles[1],
+        role: defaultRoles[1],
         assignee: assignees[1],
         start: day,
         end: day.add(const Duration(days: 5)),
