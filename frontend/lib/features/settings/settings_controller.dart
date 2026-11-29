@@ -9,6 +9,7 @@ class SettingsUser {
     required this.name,
     required this.email,
     required this.role,
+    this.password = '12345',
     Set<String> permissions = const {},
   }) : permissions = Set.unmodifiable(permissions);
 
@@ -16,6 +17,7 @@ class SettingsUser {
   final String name;
   final String email;
   final String role;
+  final String password;
   final Set<String> permissions;
 
   SettingsUser withRole(String value) => SettingsUser(
@@ -23,6 +25,7 @@ class SettingsUser {
     name: name,
     email: email,
     role: value,
+    password: password,
     permissions: permissions,
   );
 }
@@ -82,9 +85,47 @@ class SettingsController extends ChangeNotifier {
     'Excluir Tarefas',
   ];
 
+  final Map<String, Set<String>> _rolePermissions = {
+    'Assistente': {'Cadastrar Tarefas'},
+    'Analista': {'Cadastrar Tarefas', 'Cadastrar Vaga', 'Editar Vaga'},
+    'Gerente': {
+      'Cadastrar Tarefas',
+      'Cadastrar Vaga',
+      'Editar Vaga',
+      'Cadastrar Etapas do Kanban',
+      'Excluir Tarefas',
+    },
+    'Diretor': availablePermissions.toSet(),
+  };
+
+  Map<String, Set<String>> get rolePermissions => Map.unmodifiable(
+        _rolePermissions.map((key, value) => MapEntry(key, Set.unmodifiable(value))),
+      );
+
+  void updateRolePermissions(String role, Set<String> permissions) {
+    _rolePermissions[role] = Set.from(permissions);
+    notifyListeners();
+  }
+
+  String? activeEmail;
+  String? activeRole;
+
   bool can(String permission) {
-    if (_users.isEmpty) return true;
-    return _users.any((user) => user.permissions.contains(permission));
+    if (activeEmail != null) {
+      final match = _users.where(
+        (u) => u.email.trim().toLowerCase() == activeEmail!.trim().toLowerCase(),
+      );
+      if (match.isNotEmpty) {
+        return match.first.permissions.contains(permission);
+      }
+    }
+    if (activeRole != null) {
+      return _rolePermissions[activeRole]?.contains(permission) ?? false;
+    }
+    if (_users.isNotEmpty) {
+      return _users.first.permissions.contains(permission);
+    }
+    return true;
   }
 
   String profileName = '';
@@ -220,17 +261,19 @@ class SettingsController extends ChangeNotifier {
     required String name,
     required String email,
     required String role,
-    required Set<String> permissions,
+    String password = '12345',
+    Set<String>? permissions,
   }) {
     if (name.trim().isEmpty ||
         !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email.trim()) ||
         !roles.contains(role) ||
-        hasEmail(email) ||
-        !permissions.every(availablePermissions.contains)) {
+        hasEmail(email)) {
       throw ArgumentError(
         'Dados de usuário inválidos ou e-mail já cadastrado.',
       );
     }
+
+    final assignedPermissions = permissions ?? _rolePermissions[role] ?? const {};
 
     _users = [
       ..._users,
@@ -239,7 +282,8 @@ class SettingsController extends ChangeNotifier {
         name: name.trim(),
         email: email.trim(),
         role: role,
-        permissions: permissions,
+        password: password.trim().isEmpty ? '12345' : password.trim(),
+        permissions: assignedPermissions,
       ),
     ];
 

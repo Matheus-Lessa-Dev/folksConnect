@@ -272,7 +272,8 @@ void main() {
       await _signIn(tester);
       final home = tester.widget<HomeScreen>(find.byType(HomeScreen));
       final controller = home.controller;
-      expect(find.text('Olá, ---!'), findsOneWidget);
+      expect(home.userName, isNotNull);
+      expect(find.text('Olá, ${home.userName}!'), findsOneWidget);
       final first = controller.tasks.first;
       final recent = controller.tasks.last;
       expect(find.text(first.title), findsNothing);

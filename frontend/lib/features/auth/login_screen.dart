@@ -16,7 +16,7 @@ class LoginScreen extends StatefulWidget {
   });
 
   final AuthenticationService authentication;
-  final VoidCallback? onAuthenticated;
+  final ValueChanged<String?>? onAuthenticated;
   final VoidCallback? onForgotPassword;
 
   @override
@@ -48,14 +48,14 @@ class _LoginScreenState extends State<LoginScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _submitting = true);
     try {
-      await widget.authentication.signIn(
+      final name = await widget.authentication.signIn(
         username: _username.text.trim(),
         password: _password.text,
       );
       if (!mounted) return;
       TextInput.finishAutofillContext();
       _password.clear();
-      widget.onAuthenticated?.call();
+      widget.onAuthenticated?.call(name);
     } on InvalidCredentials {
       if (!mounted) return;
       setState(() => _error = 'E-mail ou senha incorretos.');
