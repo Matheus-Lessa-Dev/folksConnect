@@ -11,8 +11,5 @@ void main() {
   usePathUrlStrategy();
   final apiClient = ApiClient();
   final authService = HttpAuthenticationService(apiClient);
-  runApp(FolksConnectApp(
-    authentication: authService,
-    apiClient: apiClient,
-  ));
+  runApp(FolksConnectApp(authentication: authService, apiClient: apiClient));
 }

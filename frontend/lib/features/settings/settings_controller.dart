@@ -30,11 +30,9 @@ class SettingsUser {
 /// Dados de demonstracao, mantidos apenas na sessao autenticada.
 /// Os papeis nao concedem autorizacao no backend.
 class SettingsController extends ChangeNotifier {
-  SettingsController({
-    this.apiClient,
-    FunnelStages? stages,
-  })  : stages = stages ?? FunnelStages(),
-        _ownsStages = stages == null {
+  SettingsController({this.apiClient, FunnelStages? stages})
+    : stages = stages ?? FunnelStages(),
+      _ownsStages = stages == null {
     this.stages.addListener(notifyListeners);
   }
 
@@ -56,7 +54,7 @@ class SettingsController extends ChangeNotifier {
 
       debugPrint(
         'Usuários recebidos: ${response.length}. '
-            'Conversão para SettingsUser ainda não implementada.',
+        'Conversão para SettingsUser ainda não implementada.',
       );
     } catch (e) {
       debugPrint('Erro ao buscar usuários: $e');
@@ -66,12 +64,7 @@ class SettingsController extends ChangeNotifier {
     }
   }
 
-  static const roles = [
-    'Assistente',
-    'Gerente',
-    'Analista',
-    'Diretor',
-  ];
+  static const roles = ['Assistente', 'Gerente', 'Analista', 'Diretor'];
 
   static const availablePermissions = [
     'Importar Planilha',
@@ -87,12 +80,6 @@ class SettingsController extends ChangeNotifier {
     'Cadastrar Etapas do CheckList',
     'Editar Etapas do CheckList',
   ];
-
-  SettingsController({FunnelStages? stages})
-    : stages = stages ?? FunnelStages();
-
-  /// Etapas do funil, compartilhadas com Kanban, funil de vagas e dashboard.
-  final FunnelStages stages;
 
   String profileName = '';
   String profileEmail = '';
@@ -182,15 +169,13 @@ class SettingsController extends ChangeNotifier {
     final nextChecklist = validated(checklist);
 
     _kanbanStages = nextKanban;
-    stages.update(nextFunnel);
     _checklist = nextChecklist;
     stages.update(nextFunnel, previousIndices: funnelPreviousIndices);
     notifyListeners();
   }
 
   bool hasEmail(String email) => _users.any(
-        (user) =>
-    user.email.toLowerCase() == email.trim().toLowerCase(),
+    (user) => user.email.toLowerCase() == email.trim().toLowerCase(),
   );
 
   void addUser({
@@ -200,8 +185,7 @@ class SettingsController extends ChangeNotifier {
     required Set<String> permissions,
   }) {
     if (name.trim().isEmpty ||
-        !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-            .hasMatch(email.trim()) ||
+        !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email.trim()) ||
         !roles.contains(role) ||
         hasEmail(email) ||
         !permissions.every(availablePermissions.contains)) {

@@ -208,23 +208,23 @@ class _Activities extends StatelessWidget {
       ),
     );
     final legend = SizedBox(
-  width: 220,
-  child: Wrap(
-    alignment: WrapAlignment.spaceEvenly,
-    runSpacing: 16,
-    children: [
-      for (var index = 0; index < labels.length; index++)
-        SizedBox(
-          width: 100,
-          child: _Legend(
-            color: _stageColors[index % _stageColors.length],
-            label: labels[index],
-            count: counts[index],
-          ),
-        ),
-    ],
-  ),
-);
+      width: 220,
+      child: Wrap(
+        alignment: WrapAlignment.spaceEvenly,
+        runSpacing: 16,
+        children: [
+          for (var index = 0; index < labels.length; index++)
+            SizedBox(
+              width: 100,
+              child: _Legend(
+                color: _stageColors[index % _stageColors.length],
+                label: labels[index],
+                count: counts[index],
+              ),
+            ),
+        ],
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -264,22 +264,19 @@ class _Legend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-  mainAxisSize: MainAxisSize.min,
-  children: [
-    Text(
-      '$count',
-      style: const TextStyle(
-        fontFamily: 'InriaSerif',
-        fontSize: 18,
-        fontWeight: FontWeight.bold,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(
+        '$count',
+        style: const TextStyle(
+          fontFamily: 'InriaSerif',
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+        ),
       ),
-    ),
-    Text(
-      label,
-      style: const TextStyle(fontSize: 11),
-    ),
-  ],
-);
+      Text(label, style: const TextStyle(fontSize: 11)),
+    ],
+  );
 }
 
 class _ActivitiesChart extends CustomPainter {

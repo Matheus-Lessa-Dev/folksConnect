@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 
 import '../../core/network/api_client.dart';
@@ -11,11 +10,9 @@ class VacancyFunnelController extends ChangeNotifier {
     List<FunnelVacancy>? vacancies,
     DateTime? now,
     FunnelStages? stages,
-  })  : stages = stages ?? FunnelStages(),
-        _ownsStages = stages == null,
-        _vacancies = List.of(
-          vacancies ?? demoVacancies(now ?? DateTime.now()),
-        ) {
+  }) : stages = stages ?? FunnelStages(),
+       _ownsStages = stages == null,
+       _vacancies = List.of(vacancies ?? demoVacancies(now ?? DateTime.now())) {
     this.stages.addListener(_stagesChanged);
   }
 
@@ -37,7 +34,7 @@ class VacancyFunnelController extends ChangeNotifier {
 
       debugPrint(
         'Vagas recebidas: ${response.length}. '
-            'Conversão para FunnelVacancy ainda não implementada.',
+        'Conversão para FunnelVacancy ainda não implementada.',
       );
     } catch (e) {
       debugPrint('Erro ao carregar vagas: $e');
@@ -77,7 +74,7 @@ class VacancyFunnelController extends ChangeNotifier {
         role: vacancy.role,
         company: vacancy.company,
         assignee: vacancy.assignee,
-        stage: stages.clamp(vacancy.stage),
+        stage: stages.remapPrevious(vacancy.stage),
         applicants: vacancy.applicants,
         idealPercentage: vacancy.idealPercentage,
         screeningErrors: vacancy.screeningErrors,
@@ -103,25 +100,21 @@ class VacancyFunnelController extends ChangeNotifier {
   }
 
   void updateDetails(
-      FunnelVacancy vacancy, {
-        required DateTime start,
-        required DateTime end,
-        required String profile,
-        required List<String> channels,
-        int? applicants,
-        int? idealPercentage,
-        int? screeningErrors,
-      }) {
-    final index = _vacancies.indexWhere(
-          (item) => item.id == vacancy.id,
-    );
+    FunnelVacancy vacancy, {
+    required DateTime start,
+    required DateTime end,
+    required String profile,
+    required List<String> channels,
+    int? applicants,
+    int? idealPercentage,
+    int? screeningErrors,
+  }) {
+    final index = _vacancies.indexWhere((item) => item.id == vacancy.id);
 
     if (index == -1) return;
 
     if (end.isBefore(start)) {
-      throw ArgumentError(
-        'O fim deve ser igual ou posterior ao início.',
-      );
+      throw ArgumentError('O fim deve ser igual ou posterior ao início.');
     }
 
     if (profile.trim().isEmpty) {
@@ -156,7 +149,7 @@ class VacancyFunnelController extends ChangeNotifier {
     }
 
     if (_clients.any(
-          (item) => item.company.trim().toLowerCase() == company.toLowerCase(),
+      (item) => item.company.trim().toLowerCase() == company.toLowerCase(),
     )) {
       throw ArgumentError('Este cliente já está cadastrado.');
     }
@@ -175,31 +168,20 @@ class VacancyFunnelController extends ChangeNotifier {
     required List<String> channels,
   }) {
     if (role.trim().isEmpty || profile.trim().isEmpty) {
-      throw ArgumentError(
-        'Informe o cargo e o perfil desejado.',
-      );
+      throw ArgumentError('Informe o cargo e o perfil desejado.');
     }
 
-    if (!_clients.any(
-          (client) => client.company.trim() == company.trim(),
-    ) ||
+    if (!_clients.any((client) => client.company.trim() == company.trim()) ||
         !assignees.contains(assignee)) {
-      throw ArgumentError(
-        'Selecione um cliente e um responsável válidos.',
-      );
+      throw ArgumentError('Selecione um cliente e um responsável válidos.');
     }
 
     if (end.isBefore(start)) {
-      throw ArgumentError(
-        'O fim deve ser igual ou posterior ao início.',
-      );
+      throw ArgumentError('O fim deve ser igual ou posterior ao início.');
     }
 
-    if (channels.isEmpty ||
-        channels.any((channel) => channel.trim().isEmpty)) {
-      throw ArgumentError(
-        'Selecione ao menos um canal de divulgação.',
-      );
+    if (channels.isEmpty || channels.any((channel) => channel.trim().isEmpty)) {
+      throw ArgumentError('Selecione ao menos um canal de divulgação.');
     }
 
     _vacancies.add(

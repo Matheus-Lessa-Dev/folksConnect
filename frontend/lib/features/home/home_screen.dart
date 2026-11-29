@@ -124,10 +124,10 @@ class HomeScreen extends StatelessWidget {
                 task: task,
                 stages: controller.stages.names,
                 today: today,
-               onTap: () => showFolksSheet<void>(
-                context,
-                TaskDetailsSheet(controller: controller, taskId: task.id),
-              ),
+                onTap: () => showFolksSheet<void>(
+                  context,
+                  TaskDetailsSheet(controller: controller, taskId: task.id),
+                ),
               ),
             ),
         if (recent.isEmpty) const SizedBox(height: 20),
@@ -286,9 +286,7 @@ class _PriorityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final end = _day(task.end);
-    final active = task.stage >= stages.length
-        ? stages.length - 1
-        : task.stage;
+    final active = task.stage >= stages.length ? stages.length - 1 : task.stage;
     final daysLate = DateTime.utc(
       today.year,
       today.month,

@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 
 import '../../core/network/api_client.dart';
@@ -13,10 +12,10 @@ class KanbanController extends ChangeNotifier {
     DateTime Function()? now,
     FunnelStages? stages,
     this.settings,
-  })  : stages = stages ?? settings?.stages ?? FunnelStages(),
-        _ownsStages = stages == null && settings == null,
-        _tasks = List.of(tasks ?? demoTasks()),
-        _now = now ?? DateTime.now {
+  }) : stages = stages ?? settings?.stages ?? FunnelStages(),
+       _ownsStages = stages == null && settings == null,
+       _tasks = List.of(tasks ?? demoTasks()),
+       _now = now ?? DateTime.now {
     if (settings != null && !identical(settings!.stages, this.stages)) {
       throw ArgumentError(
         'Kanban e configurações devem compartilhar os mesmos estágios.',
@@ -86,11 +85,7 @@ class KanbanController extends ChangeNotifier {
     'Mentoria',
   ];
 
-  static const companies = [
-    'Faculdade Donaduzzi',
-    'Meta',
-    'Spotty',
-  ];
+  static const companies = ['Faculdade Donaduzzi', 'Meta', 'Spotty'];
 
   static const roles = [
     'Analista Financeiro Jr.',
@@ -119,8 +114,20 @@ class KanbanController extends ChangeNotifier {
   bool _listView = false;
   int _sequence = 0;
 
+  final List<String> _kanbanStages = const [
+    'A fazer',
+    'Em andamento',
+    'Aguardando',
+    'Concluído',
+  ];
+
   String get filter => _filter;
   bool get listView => _listView;
+
+  List<BoardStatus> get boardStatuses =>
+      (settings?.kanbanStages ?? _kanbanStages)
+          .map((label) => BoardStatus(label))
+          .toList();
 
   List<KanbanTask> get tasks => List.unmodifiable(_tasks);
 
@@ -130,17 +137,13 @@ class KanbanController extends ChangeNotifier {
 
   List<ChecklistItem> get configuredChecklist => settings == null
       ? defaultChecklist
-      : settings!.checklist
-      .map((title) => ChecklistItem(title))
-      .toList();
+      : settings!.checklist.map((title) => ChecklistItem(title)).toList();
 
   void _stagesChanged() {
     for (var index = 0; index < _tasks.length; index++) {
       final task = _tasks[index];
 
-      _tasks[index] = task.copyWith(
-        stage: stages.clamp(task.stage),
-      );
+      _tasks[index] = task.copyWith(stage: stages.remapPrevious(task.stage));
     }
 
     notifyListeners();
@@ -161,13 +164,11 @@ class KanbanController extends ChangeNotifier {
           bi < 0 ? order.length : bi,
         );
 
-        return comparison == 0
-            ? a.$1.compareTo(b.$1)
-            : comparison;
+        return comparison == 0 ? a.$1.compareTo(b.$1) : comparison;
       });
 
       _tasks[index] = task.copyWith(
-        stage: stages.clamp(task.stage),
+        stage: stages.remapPrevious(task.stage),
         checklist: items.map((item) => item.$2).toList(),
       );
     }
@@ -229,10 +230,10 @@ class KanbanController extends ChangeNotifier {
 
     _tasks[index] = task.status == BoardStatus.done
         ? task.copyWith(
-      completedAt: previous.status == BoardStatus.done
-          ? previous.completedAt ?? _now()
-          : _now(),
-    )
+            completedAt: previous.status == BoardStatus.done
+                ? previous.completedAt ?? _now()
+                : _now(),
+          )
         : task.copyWith();
 
     notifyListeners();
@@ -242,9 +243,7 @@ class KanbanController extends ChangeNotifier {
     final task = _tasks.firstWhere((item) => item.id == id);
 
     if (!stages.following(task.stage).contains(stage)) {
-      throw ArgumentError(
-        'Selecione uma etapa posterior à etapa atual.',
-      );
+      throw ArgumentError('Selecione uma etapa posterior à etapa atual.');
     }
 
     update(task.copyWith(stage: stage, assignee: assignee));
@@ -266,7 +265,7 @@ class KanbanController extends ChangeNotifier {
         end: day.add(const Duration(days: 2)),
         priority: TaskPriority.high,
         description:
-        'Fazer a triagem inicial de currículos recebidos, checar aderência ao perfil da vaga e sinalizar candidatos aptos para entrevista com o analista.',
+            'Fazer a triagem inicial de currículos recebidos, checar aderência ao perfil da vaga e sinalizar candidatos aptos para entrevista com o analista.',
         checklist: defaultChecklist,
       ),
       KanbanTask(

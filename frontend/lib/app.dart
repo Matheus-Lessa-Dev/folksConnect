@@ -212,6 +212,7 @@ class _AuthenticatedWorkspaceState extends State<_AuthenticatedWorkspace> {
 
     _kanban = KanbanController(
       stages: _stages,
+      settings: _settings,
       apiClient: widget.apiClient,
     )..fetchTasks();
 
@@ -219,11 +220,6 @@ class _AuthenticatedWorkspaceState extends State<_AuthenticatedWorkspace> {
       stages: _stages,
       apiClient: widget.apiClient,
     )..fetchVacancies();
-
-    _settings = SettingsController(
-      stages: _stages,
-      apiClient: widget.apiClient,
-    );
   }
 
   @override

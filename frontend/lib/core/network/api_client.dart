@@ -15,7 +15,10 @@ class ApiClient {
   };
 
   Future<dynamic> get(String path) async {
-    final response = await http.get(Uri.parse('$baseUrl$path'), headers: _headers);
+    final response = await http.get(
+      Uri.parse('$baseUrl$path'),
+      headers: _headers,
+    );
     return _processResponse(response);
   }
 

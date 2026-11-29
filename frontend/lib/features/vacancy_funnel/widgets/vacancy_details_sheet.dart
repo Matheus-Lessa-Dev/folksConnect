@@ -38,7 +38,7 @@ class _VacancyDetailsSheetState extends State<VacancyDetailsSheet> {
     text: '${widget.vacancy.screeningErrors}',
   );
 
-   @override
+  @override
   void dispose() {
     _profile.dispose();
     _applicants.dispose();
@@ -157,7 +157,7 @@ class _VacancyDetailsSheetState extends State<VacancyDetailsSheet> {
     ),
   );
 
-   Widget _metric(
+  Widget _metric(
     String label,
     TextEditingController controller, {
     int? max,

@@ -234,7 +234,9 @@ class _TaskDetailsSheetState extends State<TaskDetailsSheet> {
                               counterText: '',
                               labelText: 'Novo item do checklist',
                               labelStyle: TextStyle(color: Colors.white70),
-                              floatingLabelStyle: TextStyle(color: Colors.white),
+                              floatingLabelStyle: TextStyle(
+                                color: Colors.white,
+                              ),
                             ),
                             onSubmitted: (_) => _addChecklist(),
                           ),
