@@ -55,7 +55,7 @@ class VacancyFunnelController extends ChangeNotifier {
   final List<VacancyClient> _clients = [
     const VacancyClient(company: 'Faculdade Donaduzzi'),
     const VacancyClient(company: 'Meta'),
-    const VacancyClient(company: 'Spotfy'),
+    const VacancyClient(company: 'Spotty'),
   ];
 
   int _sequence = 0;
@@ -248,7 +248,7 @@ class VacancyFunnelController extends ChangeNotifier {
       FunnelVacancy(
         id: 'demo-helpdesk',
         role: 'HelpDesk',
-        company: 'Spotfy',
+        company: 'Spotty',
         profile: 'Suporte técnico e atendimento ao usuário.',
         assignee: assignees.first,
         start: today.subtract(const Duration(days: 4)),
