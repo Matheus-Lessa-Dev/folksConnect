@@ -17,7 +17,7 @@ Aplicacoes disponiveis:
 
 Rotas do frontend:
 
-- `http://localhost:8080/login`: login.
+- `http://localhost:8080/login`: login (Credenciais padrão: **E-mail**: `joabe@gmail.com` | **Senha**: `12345`).
 - `http://localhost:8080/kanban`: quadro de tarefas.
 - `http://localhost:8080/funil-vagas`: funil de vagas.
 - `http://localhost:8080/configuracoes`: configurações.

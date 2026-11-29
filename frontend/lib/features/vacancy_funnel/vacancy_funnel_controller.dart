@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/network/api_client.dart';
 import '../../core/funnel_stages.dart';
+import '../settings/settings_controller.dart';
 import 'vacancy.dart';
 
 class VacancyFunnelController extends ChangeNotifier {
@@ -10,14 +11,19 @@ class VacancyFunnelController extends ChangeNotifier {
     List<FunnelVacancy>? vacancies,
     DateTime? now,
     FunnelStages? stages,
-  }) : stages = stages ?? FunnelStages(),
-       _ownsStages = stages == null,
+    this.settings,
+  }) : stages = stages ?? settings?.stages ?? FunnelStages(),
+       _ownsStages = stages == null && settings == null,
        _vacancies = List.of(vacancies ?? demoVacancies(now ?? DateTime.now())) {
     this.stages.addListener(_stagesChanged);
+    if (settings != null) {
+      settings!.addListener(notifyListeners);
+    }
   }
 
   final ApiClient? apiClient;
   final FunnelStages stages;
+  final SettingsController? settings;
   final bool _ownsStages;
 
   bool _isLoading = false;
@@ -63,7 +69,14 @@ class VacancyFunnelController extends ChangeNotifier {
 
   List<FunnelVacancy> get vacancies => List.unmodifiable(_vacancies);
 
-  List<VacancyClient> get clients => List.unmodifiable(_clients);
+  List<VacancyClient> get clients {
+    if (settings == null) return List.unmodifiable(_clients);
+    final existing = _clients.map((c) => c.company.trim().toLowerCase()).toSet();
+    final extra = settings!.companies
+        .where((c) => !existing.contains(c.trim().toLowerCase()))
+        .map((c) => VacancyClient(company: c));
+    return List.unmodifiable([..._clients, ...extra]);
+  }
 
   void _stagesChanged() {
     for (var index = 0; index < _vacancies.length; index++) {
@@ -91,6 +104,9 @@ class VacancyFunnelController extends ChangeNotifier {
   @override
   void dispose() {
     stages.removeListener(_stagesChanged);
+    if (settings != null) {
+      settings!.removeListener(notifyListeners);
+    }
 
     if (_ownsStages) {
       stages.dispose();
@@ -155,6 +171,7 @@ class VacancyFunnelController extends ChangeNotifier {
     }
 
     _clients.add(client);
+    settings?.addCompany(company);
     notifyListeners();
   }
 
@@ -171,7 +188,7 @@ class VacancyFunnelController extends ChangeNotifier {
       throw ArgumentError('Informe o cargo e o perfil desejado.');
     }
 
-    if (!_clients.any((client) => client.company.trim() == company.trim()) ||
+    if (!clients.any((client) => client.company.trim().toLowerCase() == company.trim().toLowerCase()) ||
         !assignees.contains(assignee)) {
       throw ArgumentError('Selecione um cliente e um responsável válidos.');
     }

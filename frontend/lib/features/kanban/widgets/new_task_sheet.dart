@@ -152,7 +152,7 @@ class _NewTaskSheetState extends State<NewTaskSheet> {
         _select(
           'Empresa',
           _company,
-          KanbanController.companies,
+          widget.controller.companies,
           (value) => _company = value,
         ),
         _select(

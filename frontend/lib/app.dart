@@ -218,6 +218,7 @@ class _AuthenticatedWorkspaceState extends State<_AuthenticatedWorkspace> {
 
     _funnel = VacancyFunnelController(
       stages: _stages,
+      settings: _settings,
       apiClient: widget.apiClient,
     )..fetchVacancies();
   }

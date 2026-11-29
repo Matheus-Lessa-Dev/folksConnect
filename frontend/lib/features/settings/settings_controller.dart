@@ -126,10 +126,26 @@ class SettingsController extends ChangeNotifier {
     'Registrar motivo de reprovação dos demais',
   ];
 
+  final List<String> _companies = [
+    'Faculdade Donaduzzi',
+    'Meta',
+    'Spotty',
+  ];
+
   List<SettingsUser> get users => List.unmodifiable(_users);
   List<String> get kanbanStages => List.unmodifiable(_kanbanStages);
   List<String> get funnelStages => stages.names;
   List<String> get checklist => List.unmodifiable(_checklist);
+  List<String> get companies => List.unmodifiable(_companies);
+
+  void addCompany(String name) {
+    final clean = name.trim();
+    if (clean.isEmpty) return;
+    if (!_companies.any((item) => item.toLowerCase() == clean.toLowerCase())) {
+      _companies.add(clean);
+      notifyListeners();
+    }
+  }
 
   @override
   void dispose() {
