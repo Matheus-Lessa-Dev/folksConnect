@@ -85,7 +85,9 @@ class KanbanController extends ChangeNotifier {
     'Mentoria',
   ];
 
-  static const companies = ['Faculdade Donaduzzi', 'Meta', 'Spotty'];
+  static const defaultCompanies = ['Faculdade Donaduzzi', 'Meta', 'Spotty'];
+
+  List<String> get companies => settings?.companies ?? defaultCompanies;
 
   static const roles = [
     'Analista Financeiro Jr.',
@@ -258,7 +260,7 @@ class KanbanController extends ChangeNotifier {
         id: 'demo-screening',
         title: 'Triagem — Analista Financeiro Jr.',
         project: 'Recrutamento',
-        company: companies.first,
+        company: defaultCompanies.first,
         role: roles.first,
         assignee: assignees[1],
         start: day,
@@ -272,7 +274,7 @@ class KanbanController extends ChangeNotifier {
         id: 'demo-triage',
         title: 'Triagem de currículos',
         project: 'Triagem',
-        company: companies[1],
+        company: defaultCompanies[1],
         role: roles[1],
         assignee: assignees.first,
         start: day,
@@ -284,7 +286,7 @@ class KanbanController extends ChangeNotifier {
         id: 'demo-consulting',
         title: 'Consultoria — acompanhamento da equipe',
         project: 'Consultoria',
-        company: companies[2],
+        company: defaultCompanies[2],
         role: roles[2],
         assignee: assignees[2],
         start: day,
@@ -295,7 +297,7 @@ class KanbanController extends ChangeNotifier {
         id: 'demo-interview',
         title: 'Entrevistas — Desenvolvedor Sênior',
         project: 'Recrutamento',
-        company: companies[1],
+        company: defaultCompanies[1],
         role: roles[1],
         assignee: assignees[1],
         start: day,
