@@ -148,7 +148,7 @@ void main() {
       expect(controller.vacancies, isEmpty);
       create(DateTime(2026, 10, 26));
       final vacancy = controller.vacancies.single;
-      expect(vacancy.stage, RecruitmentStage.screening);
+      expect(vacancy.stage, 0);
       expect(vacancy.applicants, 0);
       expect(vacancy.idealPercentage, 0);
       expect(() => vacancy.channels.add('Outro'), throwsUnsupportedError);
@@ -162,7 +162,7 @@ void main() {
     addTearDown(controller.dispose);
     await mount(tester, controller);
     expect(find.text('Nenhuma vaga cadastrada.'), findsOneWidget);
-    await tester.tap(find.text('+ Vaga'));
+    await tester.tap(find.text('Cadastrar primeira vaga'));
     await tester.pumpAndSettle();
     expect(find.text('Início:'), findsOneWidget);
     expect(find.text('Fim:'), findsOneWidget);
@@ -198,16 +198,16 @@ void main() {
       find.descendant(of: companyField, matching: find.byType(InputDecorator)),
     );
     expect(input.focusNode.hasFocus, isTrue);
-    expect(input.style.color, Colors.black);
-    expect(input.style.fontWeight, FontWeight.bold);
+    // Segue o padrao visual do sistema (tema): sem fundo branco nem estilos
+    // proprios no foco; o rotulo "Empresa" sobe para a borda superior.
+    expect(decorator.isFocused, isTrue);
+    expect(decorator.decoration.fillColor, isNull);
+    expect(decorator.decoration.floatingLabelStyle, isNull);
+    expect(input.style.color, isNot(Colors.black));
     expect(
-      WidgetStateProperty.resolveAs(decorator.decoration.fillColor!, {
-        WidgetState.focused,
-      }),
-      Colors.white,
+      find.descendant(of: companyField, matching: find.text('Empresa')),
+      findsOneWidget,
     );
-    expect(decorator.decoration.floatingLabelStyle?.color, Colors.white);
-    expect(decorator.decoration.floatingLabelStyle?.shadows, isNotEmpty);
     await tester.enterText(
       find.byKey(const ValueKey('client-Empresa')),
       'Empresa Exemplo',
@@ -250,7 +250,7 @@ void main() {
     final controller = VacancyFunnelController(vacancies: []);
     addTearDown(controller.dispose);
     await mount(tester, controller);
-    await tester.tap(find.text('+ Vaga'));
+    await tester.tap(find.byTooltip('Nova vaga'));
     await tester.pumpAndSettle();
     await tapVisible(
       tester,
@@ -335,7 +335,7 @@ void main() {
         addTearDown(controller.dispose);
         await mount(tester, controller, size: size, textScale: 2);
         expect(tester.takeException(), isNull);
-        await tester.tap(find.text('+ Vaga'));
+        await tester.tap(find.byTooltip('Nova vaga'));
         await tester.pumpAndSettle();
         await tapVisible(tester, find.text('Cadastrar Vagas'));
         expect(tester.takeException(), isNull);

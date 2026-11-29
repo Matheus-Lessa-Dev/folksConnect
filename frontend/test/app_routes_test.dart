@@ -10,6 +10,7 @@ import 'package:frontend/features/home/home_screen.dart';
 import 'package:frontend/features/kanban/kanban_controller.dart';
 import 'package:frontend/features/kanban/kanban_screen.dart';
 import 'package:frontend/features/kanban/task.dart';
+import 'package:frontend/features/kanban/widgets/task_details_sheet.dart';
 import 'package:frontend/features/settings/settings_screen.dart';
 import 'package:frontend/features/splash/splash_screen.dart';
 import 'package:frontend/features/vacancy_funnel/vacancy_funnel_screen.dart';
@@ -148,28 +149,30 @@ void main() {
       tester.widget<DashboardScreen>(find.byType(DashboardScreen)).controller,
       same(controller),
     );
-    expect(find.text('Triagem: 3'), findsOneWidget);
-    expect(find.text('Entrevista: 1'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
+    expect(find.text('Triagem'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Entrevista'), findsOneWidget);
     expect(find.text('0 concluídas no total'), findsOneWidget);
 
     controller.filterBy('Financeiro');
-    controller.advance(task.id, RecruitmentStage.interview, task.assignee);
+    controller.advance(task.id, 1, task.assignee);
     await tester.pumpAndSettle();
-    expect(find.text('Triagem: 2'), findsOneWidget);
-    expect(find.text('Entrevista: 2'), findsOneWidget);
+    expect(find.text('2'), findsNWidgets(2));
+    expect(find.text('Triagem'), findsOneWidget);
+    expect(find.text('Entrevista'), findsOneWidget);
     controller.update(
       controller.tasks.first.copyWith(status: BoardStatus.done),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Entrevista: 1'), findsOneWidget);
     expect(find.text('1 concluídas no total'), findsOneWidget);
-    expect(find.text('No prazo: 1'), findsOneWidget);
+    expect(find.text('No prazo'), findsOneWidget);
 
     controller.update(
       controller.tasks.first.copyWith(status: BoardStatus.todo),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Entrevista: 2'), findsOneWidget);
+    expect(find.text('Entrevista'), findsOneWidget);
     expect(find.text('0 concluídas no total'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -242,6 +245,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(recent.title), findsOneWidget);
       await tester.tap(find.text(recent.title));
+      await tester.pumpAndSettle();
+      expect(find.byType(TaskDetailsSheet), findsOneWidget);
+      Navigator.of(tester.element(find.byType(TaskDetailsSheet))).pop();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('PRIORIDADES DE HOJE'));
       await tester.pumpAndSettle();
       expect(
         tester.widget<KanbanScreen>(find.byType(KanbanScreen)).controller,

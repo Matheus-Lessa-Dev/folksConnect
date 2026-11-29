@@ -93,11 +93,11 @@ void main() {
       final controller = SettingsController();
       addTearDown(controller.dispose);
       await mount(tester, controller);
-      await tapVisible(tester, find.text('Kanban, funil e Checklis'));
+      await tapVisible(tester, find.text('Kanban, Funil e Checklist'));
       await tester.enterText(find.byType(TextFormField).first, 'Pendente');
       await tapVisible(tester, find.text('Fechar'));
       expect(controller.kanbanStages.first, 'A fazer');
-      await tapVisible(tester, find.text('Kanban, funil e Checklis'));
+      await tapVisible(tester, find.text('Kanban, Funil e Checklist'));
       expect(find.widgetWithText(TextFormField, 'A fazer'), findsOneWidget);
       await tester.enterText(find.byType(TextFormField).first, 'Pendente');
       await tapVisible(tester, find.text('Salvar Alteração'));
@@ -159,7 +159,7 @@ void main() {
         final controller = SettingsController();
         addTearDown(controller.dispose);
         await mount(tester, controller, size: size, textScale: 2);
-        await tapVisible(tester, find.text('Kanban, funil e Checklis'));
+        await tapVisible(tester, find.text('Kanban, Funil e Checklist'));
         await tapVisible(tester, find.text('Fechar'));
         await tapVisible(tester, find.text('Novo usuário'));
         await tapVisible(tester, find.text('Cadastrar Usuário'));

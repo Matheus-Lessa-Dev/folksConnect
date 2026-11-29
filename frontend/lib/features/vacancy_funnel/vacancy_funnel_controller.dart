@@ -1,33 +1,44 @@
+
 import 'package:flutter/foundation.dart';
 
 import '../../core/network/api_client.dart';
-import '../kanban/task.dart';
+import '../../core/funnel_stages.dart';
 import 'vacancy.dart';
 
-/// Dados de demonstração, mantidos somente em memória durante a sessão.
 class VacancyFunnelController extends ChangeNotifier {
   VacancyFunnelController({
     this.apiClient,
     List<FunnelVacancy>? vacancies,
     DateTime? now,
-  }) : _vacancies = List.of(vacancies ?? demoVacancies(now ?? DateTime.now()));
+    FunnelStages? stages,
+  })  : stages = stages ?? FunnelStages(),
+        _ownsStages = stages == null,
+        _vacancies = List.of(
+          vacancies ?? demoVacancies(now ?? DateTime.now()),
+        ) {
+    this.stages.addListener(notifyListeners);
+  }
 
   final ApiClient? apiClient;
+  final FunnelStages stages;
+  final bool _ownsStages;
+
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
-  /// Busca vagas do backend
   Future<void> fetchVacancies() async {
     if (apiClient == null) return;
+
     _isLoading = true;
     notifyListeners();
 
     try {
       final response = await apiClient!.get('/vagas') as List;
-      _vacancies.clear();
-      for (final item in response) {
-        // Converter o JSON vindo do backend para FunnelVacancy
-      }
+
+      debugPrint(
+        'Vagas recebidas: ${response.length}. '
+            'Conversão para FunnelVacancy ainda não implementada.',
+      );
     } catch (e) {
       debugPrint('Erro ao carregar vagas: $e');
     } finally {
@@ -37,11 +48,13 @@ class VacancyFunnelController extends ChangeNotifier {
   }
 
   final List<FunnelVacancy> _vacancies;
+
   final List<VacancyClient> _clients = [
     const VacancyClient(company: 'Faculdade Donaduzzi'),
     const VacancyClient(company: 'Meta'),
     const VacancyClient(company: 'Spotfy'),
   ];
+
   int _sequence = 0;
 
   static const assignees = [
@@ -54,22 +67,38 @@ class VacancyFunnelController extends ChangeNotifier {
   List<FunnelVacancy> get vacancies => List.unmodifiable(_vacancies);
   List<VacancyClient> get clients => List.unmodifiable(_clients);
 
+  @override
+  void dispose() {
+    stages.removeListener(notifyListeners);
+
+    if (_ownsStages) {
+      stages.dispose();
+    }
+
+    super.dispose();
+  }
+
   void updateDetails(
-    FunnelVacancy vacancy, {
-    required DateTime start,
-    required DateTime end,
-    required String profile,
-    required List<String> channels,
-  }) {
+      FunnelVacancy vacancy, {
+        required DateTime start,
+        required DateTime end,
+        required String profile,
+        required List<String> channels,
+      }) {
     final index = _vacancies.indexWhere((item) => item.id == vacancy.id);
+
     if (index == -1) return;
+
     if (end.isBefore(start)) {
       throw ArgumentError('O fim deve ser igual ou posterior ao início.');
     }
+
     if (profile.trim().isEmpty) {
       throw ArgumentError('Informe o perfil desejado.');
     }
+
     final current = _vacancies[index];
+
     _vacancies[index] = FunnelVacancy(
       id: current.id,
       role: current.role,
@@ -84,6 +113,7 @@ class VacancyFunnelController extends ChangeNotifier {
       profile: profile.trim(),
       channels: List.unmodifiable(channels),
     );
+
     notifyListeners();
   }
 
@@ -91,11 +121,13 @@ class VacancyFunnelController extends ChangeNotifier {
     if (client.company.trim().isEmpty) {
       throw ArgumentError('Informe a empresa.');
     }
+
     if (_clients.any(
-      (item) => item.company.toLowerCase() == client.company.toLowerCase(),
+          (item) => item.company.toLowerCase() == client.company.toLowerCase(),
     )) {
       throw ArgumentError('Este cliente já está cadastrado.');
     }
+
     _clients.add(client);
     notifyListeners();
   }
@@ -112,16 +144,21 @@ class VacancyFunnelController extends ChangeNotifier {
     if (role.trim().isEmpty || profile.trim().isEmpty) {
       throw ArgumentError('Informe o cargo e o perfil desejado.');
     }
+
     if (!_clients.any((client) => client.company == company) ||
         !assignees.contains(assignee)) {
       throw ArgumentError('Selecione um cliente e um responsável válidos.');
     }
+
     if (end.isBefore(start)) {
       throw ArgumentError('O fim deve ser igual ou posterior ao início.');
     }
-    if (channels.isEmpty || channels.any((channel) => channel.trim().isEmpty)) {
+
+    if (channels.isEmpty ||
+        channels.any((channel) => channel.trim().isEmpty)) {
       throw ArgumentError('Selecione ao menos um canal de divulgação.');
     }
+
     _vacancies.add(
       FunnelVacancy(
         id: 'vacancy-${DateTime.now().microsecondsSinceEpoch}-${_sequence++}',
@@ -134,11 +171,13 @@ class VacancyFunnelController extends ChangeNotifier {
         channels: List.unmodifiable(channels),
       ),
     );
+
     notifyListeners();
   }
 
   static List<FunnelVacancy> demoVacancies(DateTime now) {
     final today = DateTime(now.year, now.month, now.day);
+
     return [
       FunnelVacancy(
         id: 'demo-financial',
@@ -148,7 +187,7 @@ class VacancyFunnelController extends ChangeNotifier {
         assignee: assignees.first,
         start: today.subtract(const Duration(days: 9)),
         end: today.subtract(const Duration(days: 1)),
-        stage: RecruitmentStage.interview,
+        stage: 1,
         applicants: 26,
         idealPercentage: 58,
       ),
@@ -160,7 +199,7 @@ class VacancyFunnelController extends ChangeNotifier {
         assignee: assignees.first,
         start: today.subtract(const Duration(days: 3)),
         end: today.add(const Duration(days: 12)),
-        stage: RecruitmentStage.interview,
+        stage: 1,
         applicants: 50,
         idealPercentage: 25,
       ),
@@ -172,7 +211,7 @@ class VacancyFunnelController extends ChangeNotifier {
         assignee: assignees.first,
         start: today.subtract(const Duration(days: 4)),
         end: today.add(const Duration(days: 2)),
-        stage: RecruitmentStage.feedback,
+        stage: 2,
         applicants: 38,
         idealPercentage: 41,
       ),

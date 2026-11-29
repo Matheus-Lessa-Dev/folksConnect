@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'core/network/api_client.dart';
+import 'core/funnel_stages.dart';
 import 'core/theme/folks_theme.dart';
 import 'features/auth/authentication_service.dart';
 import 'features/auth/login_screen.dart';
@@ -193,6 +194,7 @@ class _AuthenticatedWorkspace extends StatefulWidget {
 }
 
 class _AuthenticatedWorkspaceState extends State<_AuthenticatedWorkspace> {
+  late final FunnelStages _stages;
   late final KanbanController _kanban;
   late final VacancyFunnelController _funnel;
   late final SettingsController _settings;
@@ -200,9 +202,23 @@ class _AuthenticatedWorkspaceState extends State<_AuthenticatedWorkspace> {
   @override
   void initState() {
     super.initState();
-    _kanban = KanbanController(apiClient: widget.apiClient)..fetchTasks();
-    _funnel = VacancyFunnelController(apiClient: widget.apiClient)..fetchVacancies();
-    _settings = SettingsController(apiClient: widget.apiClient);
+
+    _stages = FunnelStages();
+
+    _kanban = KanbanController(
+      stages: _stages,
+      apiClient: widget.apiClient,
+    )..fetchTasks();
+
+    _funnel = VacancyFunnelController(
+      stages: _stages,
+      apiClient: widget.apiClient,
+    )..fetchVacancies();
+
+    _settings = SettingsController(
+      stages: _stages,
+      apiClient: widget.apiClient,
+    );
   }
 
   @override
@@ -210,6 +226,7 @@ class _AuthenticatedWorkspaceState extends State<_AuthenticatedWorkspace> {
     _kanban.dispose();
     _funnel.dispose();
     _settings.dispose();
+    _stages.dispose();
     super.dispose();
   }
 
