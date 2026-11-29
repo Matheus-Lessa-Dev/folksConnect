@@ -81,6 +81,44 @@ class _TaskDetailsSheetState extends State<TaskDetailsSheet> {
         AdvanceStageDialog(controller: widget.controller, taskId: task.id),
   );
 
+  Future<void> _deleteTask() async {
+    final canDelete = widget.controller.settings?.can('Excluir Tarefas') ?? true;
+    if (!canDelete) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Você não possui permissão para excluir tarefas.'),
+        ),
+      );
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Apagar tarefa?'),
+        content: Text('Deseja realmente apagar a tarefa "${_task.title}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Apagar', style: TextStyle(color: FolksColors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      widget.controller.remove(widget.taskId);
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Tarefa apagada com sucesso.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.controller,
@@ -90,10 +128,8 @@ class _TaskDetailsSheetState extends State<TaskDetailsSheet> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               StageBadge(
                 stages.label(task.stage),
@@ -103,7 +139,18 @@ class _TaskDetailsSheetState extends State<TaskDetailsSheet> {
                     ? null
                     : () => _advance(task),
               ),
+              const SizedBox(width: 8),
               ProjectBadge(task.project),
+              const Spacer(),
+              IconButton(
+                tooltip: 'Apagar tarefa',
+                icon: const Icon(
+                  Icons.delete_outline,
+                  color: FolksColors.red,
+                  size: 20,
+                ),
+                onPressed: _deleteTask,
+              ),
             ],
           ),
           const SizedBox(height: 12),

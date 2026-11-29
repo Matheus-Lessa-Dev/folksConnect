@@ -79,7 +79,13 @@ class SettingsController extends ChangeNotifier {
     'Editar Etapas do Funil de Vendas',
     'Cadastrar Etapas do CheckList',
     'Editar Etapas do CheckList',
+    'Excluir Tarefas',
   ];
+
+  bool can(String permission) {
+    if (_users.isEmpty) return true;
+    return _users.any((user) => user.permissions.contains(permission));
+  }
 
   String profileName = '';
   String profileEmail = '';
