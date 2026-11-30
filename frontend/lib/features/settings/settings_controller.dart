@@ -83,6 +83,7 @@ class SettingsController extends ChangeNotifier {
     'Cadastrar Etapas do CheckList',
     'Editar Etapas do CheckList',
     'Excluir Tarefas',
+    'Editar Representante',
   ];
 
   final Map<String, Set<String>> _rolePermissions = {
@@ -94,6 +95,7 @@ class SettingsController extends ChangeNotifier {
       'Editar Vaga',
       'Cadastrar Etapas do Kanban',
       'Excluir Tarefas',
+      'Editar Representante',
     },
     'Diretor': availablePermissions.toSet(),
   };
@@ -104,6 +106,20 @@ class SettingsController extends ChangeNotifier {
 
   void updateRolePermissions(String role, Set<String> permissions) {
     _rolePermissions[role] = Set.from(permissions);
+    _users = [
+      for (final user in _users)
+        if (user.role == role)
+          SettingsUser(
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            password: user.password,
+            permissions: permissions,
+          )
+        else
+          user,
+    ];
     notifyListeners();
   }
 
@@ -116,6 +132,11 @@ class SettingsController extends ChangeNotifier {
         (u) => u.email.trim().toLowerCase() == activeEmail!.trim().toLowerCase(),
       );
       if (match.isNotEmpty) {
+        final userRole = match.first.role;
+        final rolePerms = _rolePermissions[userRole];
+        if (rolePerms != null) {
+          return rolePerms.contains(permission);
+        }
         return match.first.permissions.contains(permission);
       }
     }
@@ -123,7 +144,9 @@ class SettingsController extends ChangeNotifier {
       return _rolePermissions[activeRole]?.contains(permission) ?? false;
     }
     if (_users.isNotEmpty) {
-      return _users.first.permissions.contains(permission);
+      final userRole = _users.first.role;
+      return _rolePermissions[userRole]?.contains(permission) ??
+          _users.first.permissions.contains(permission);
     }
     return true;
   }
