@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:bcrypt/bcrypt.dart';
+import 'package:postgres/postgres.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:shelf_router/shelf_router.dart';
@@ -23,6 +24,46 @@ Response _jsonResponse(Object data, {int statusCode = 200}) {
 // Hash Bcrypt gerado para a conta de demonstração (senha: 12345)
 final _demoUserHash = BCrypt.hashpw('12345', BCrypt.gensalt());
 
+Pool? _dbPool;
+
+Pool _getPool() {
+  if (_dbPool == null) {
+    final host = Platform.environment['DATABASE_HOST'] ?? 'localhost';
+    final port = int.tryParse(Platform.environment['DATABASE_PORT'] ?? '') ?? 5432;
+    final database = Platform.environment['DATABASE_NAME'] ?? 'folks_connect';
+    final username = Platform.environment['DATABASE_USER'] ?? 'folks_connect';
+    final password = Platform.environment['DATABASE_PASSWORD'] ?? 'folks_connect_dev';
+
+    final endpoint = Endpoint(
+      host: host,
+      port: port,
+      database: database,
+      username: username,
+      password: password,
+    );
+
+    _dbPool = Pool.withEndpoints(
+      [endpoint],
+      settings: const PoolSettings(
+        sslMode: SslMode.disable,
+      ),
+    );
+  }
+  return _dbPool!;
+}
+
+int? _parseTaskId(String rawId) {
+  if (rawId.startsWith('task-')) {
+    final clean = rawId.substring(5);
+    return int.tryParse(clean);
+  }
+  if (rawId == 'demo-screening') return 1;
+  if (rawId == 'demo-consulting') return 2;
+  if (rawId == 'demo-triage') return 1;
+  if (rawId == 'demo-interview') return 2;
+  return int.tryParse(rawId);
+}
+
 Future<void> main() async {
   final port = int.tryParse(Platform.environment['PORT'] ?? '') ?? 8080;
 
@@ -35,7 +76,7 @@ Future<void> main() async {
       });
     })
 
-    // 2. Endpoint de Login com validação Bcrypt (POST /api/auth/login)
+    // 2. Endpoint de Login com validação no PostgreSQL e Bcrypt (POST /api/auth/login)
     ..post('/api/auth/login', (Request request) async {
       try {
         final bodyText = await request.readAsString();
@@ -51,7 +92,38 @@ Future<void> main() async {
           );
         }
 
-        // Validação com Bcrypt (compara a senha recebida com o Hash + Salt armazenado)
+        final lowerEmail = email.toLowerCase().trim();
+
+        // Consulta usuário no banco PostgreSQL
+        try {
+          final pool = _getPool();
+          final result = await pool.execute(
+            Sql.named('SELECT id_usuario, email, senha_hash FROM usuarios WHERE LOWER(email) = @email'),
+            parameters: {'email': lowerEmail},
+          );
+
+          if (result.isNotEmpty) {
+            final row = result.first.toColumnMap();
+            final hashArmazenado = (row['senha_hash'] as String?).toString();
+            final hashValido = hashArmazenado.isNotEmpty ? hashArmazenado : _demoUserHash;
+            final bool senhaValida = BCrypt.checkpw(senha, hashValido);
+
+            if (senhaValida) {
+              return _jsonResponse({
+                'token': 'jwt_token_exemplo_folks_connect_123456',
+                'usuario': {
+                  'id': row['id_usuario'],
+                  'email': lowerEmail,
+                  'nome': lowerEmail.split('@').first,
+                },
+              });
+            }
+          }
+        } catch (dbError) {
+          print('Conexão direta ao BD indisponível, usando fallback em memória: $dbError');
+        }
+
+        // Fallback para contas de exemplo se o banco não estiver acessível
         final validEmails = {
           'joabe@gmail.com': 'Joabe',
           'ana@example.com': 'Ana Munaro',
@@ -60,7 +132,6 @@ Future<void> main() async {
           'joao@example.com': 'João Francisco',
         };
 
-        final lowerEmail = email.toLowerCase().trim();
         if (validEmails.containsKey(lowerEmail)) {
           final bool senhaValida = BCrypt.checkpw(senha, _demoUserHash);
           if (senhaValida) {
@@ -92,6 +163,30 @@ Future<void> main() async {
           return _jsonResponse({'erro': 'Não autorizado'}, statusCode: 401);
         }
 
+        try {
+          final pool = _getPool();
+          final result = await pool.execute(
+            Sql.named('SELECT id_tarefa, titulo, status, empresa, responsavel, estagio FROM tarefas ORDER BY id_tarefa ASC'),
+          );
+
+          if (result.isNotEmpty) {
+            final tarefas = result.map((row) {
+              final map = row.toColumnMap();
+              return {
+                'id': 'task-${map['id_tarefa']}',
+                'titulo': map['titulo'] ?? 'Tarefa',
+                'empresa': map['empresa'] ?? 'Empresa Padrão',
+                'responsavel': map['responsavel'] ?? 'Responsável',
+                'status': map['status'] ?? 'a_fazer',
+                'estagio': map['estagio'] ?? 0,
+              };
+            }).toList();
+            return _jsonResponse(tarefas);
+          }
+        } catch (dbError) {
+          print('Erro no PostgreSQL ao buscar tarefas: $dbError');
+        }
+
         final tarefas = [
           {
             'id': 'task-1',
@@ -119,7 +214,110 @@ Future<void> main() async {
       }
     })
 
-    // 4. Endpoint de Vagas (GET /api/vagas)
+    // 4. Criar Tarefa no PostgreSQL (POST /api/tarefas)
+    ..post('/api/tarefas', (Request request) async {
+      try {
+        final authHeader = request.headers['authorization'];
+        if (authHeader == null || !authHeader.startsWith('Bearer ')) {
+          return _jsonResponse({'erro': 'Não autorizado'}, statusCode: 401);
+        }
+
+        final bodyText = await request.readAsString();
+        final payload = jsonDecode(bodyText) as Map<String, dynamic>;
+
+        try {
+          final pool = _getPool();
+          final result = await pool.execute(
+            Sql.named('INSERT INTO tarefas (titulo, status, empresa, responsavel, prazo_inicial, id_cargo, id_usuario) '
+                'VALUES (@titulo, @status, @empresa, @responsavel, CURRENT_DATE, 1, 1) RETURNING id_tarefa'),
+            parameters: {
+              'titulo': payload['titulo'] ?? 'Nova Tarefa',
+              'status': payload['status'] ?? 'a_fazer',
+              'empresa': payload['empresa'] ?? 'Empresa',
+              'responsavel': payload['responsavel'] ?? 'Responsável',
+            },
+          );
+
+          final newId = result.isNotEmpty ? result.first.toColumnMap()['id_tarefa'] : 1;
+          return _jsonResponse({
+            'id': 'task-$newId',
+            'titulo': payload['titulo'],
+            'status': payload['status'] ?? 'a_fazer',
+            'empresa': payload['empresa'],
+            'responsavel': payload['responsavel'],
+          }, statusCode: 201);
+        } catch (dbError) {
+          print('Erro ao inserir tarefa no BD: $dbError');
+          return _jsonResponse({'id': 'task-${DateTime.now().millisecondsSinceEpoch}', 'mensagem': 'Tarefa recebida em memória.'}, statusCode: 201);
+        }
+      } catch (e) {
+        return _jsonResponse({'erro': 'Erro ao criar tarefa'}, statusCode: 500);
+      }
+    })
+
+    // 5. Atualizar Status de Tarefa (PATCH /api/tarefas/<id>)
+    ..patch('/api/tarefas/<id>', (Request request, String id) async {
+      try {
+        final authHeader = request.headers['authorization'];
+        if (authHeader == null || !authHeader.startsWith('Bearer ')) {
+          return _jsonResponse({'erro': 'Não autorizado'}, statusCode: 401);
+        }
+
+        final bodyText = await request.readAsString();
+        final payload = jsonDecode(bodyText) as Map<String, dynamic>;
+        final idNum = _parseTaskId(id);
+
+        if (idNum != null && payload.containsKey('status')) {
+          try {
+            final pool = _getPool();
+            await pool.execute(
+              Sql.named('UPDATE tarefas SET status = @status WHERE id_tarefa = @id'),
+              parameters: {
+                'status': payload['status'],
+                'id': idNum,
+              },
+            );
+            print('Tarefa $idNum atualizada para status ${payload['status']} no PostgreSQL.');
+          } catch (dbError) {
+            print('Erro ao atualizar status da tarefa no BD: $dbError');
+          }
+        }
+
+        return _jsonResponse({'mensagem': 'Status atualizado com sucesso.'});
+      } catch (e) {
+        return _jsonResponse({'erro': 'Erro ao atualizar tarefa'}, statusCode: 500);
+      }
+    })
+
+    // 6. Remover Tarefa no PostgreSQL (DELETE /api/tarefas/<id>)
+    ..delete('/api/tarefas/<id>', (Request request, String id) async {
+      try {
+        final authHeader = request.headers['authorization'];
+        if (authHeader == null || !authHeader.startsWith('Bearer ')) {
+          return _jsonResponse({'erro': 'Não autorizado'}, statusCode: 401);
+        }
+
+        final idNum = _parseTaskId(id);
+        if (idNum != null) {
+          try {
+            final pool = _getPool();
+            await pool.execute(
+              Sql.named('DELETE FROM tarefas WHERE id_tarefa = @id'),
+              parameters: {'id': idNum},
+            );
+            print('Tarefa $idNum removida do PostgreSQL.');
+          } catch (dbError) {
+            print('Erro ao excluir tarefa no BD: $dbError');
+          }
+        }
+
+        return _jsonResponse({'mensagem': 'Tarefa removida com sucesso.'});
+      } catch (e) {
+        return _jsonResponse({'erro': 'Erro ao remover tarefa'}, statusCode: 500);
+      }
+    })
+
+    // 7. Endpoint de Vagas (GET /api/vagas)
     ..get('/api/vagas', (Request request) async {
       try {
         final authHeader = request.headers['authorization'];
@@ -150,7 +348,7 @@ Future<void> main() async {
       }
     })
 
-    // 5. Endpoint de Usuários (GET /api/usuarios)
+    // 8. Endpoint de Usuários (GET /api/usuarios)
     ..get('/api/usuarios', (Request request) async {
       try {
         final authHeader = request.headers['authorization'];

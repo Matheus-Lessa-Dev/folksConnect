@@ -14,7 +14,7 @@ class VacancyFunnelController extends ChangeNotifier {
     this.settings,
   }) : stages = stages ?? settings?.stages ?? FunnelStages(),
        _ownsStages = stages == null && settings == null,
-       _vacancies = List.of(vacancies ?? demoVacancies(now ?? DateTime.now())) {
+       _vacancies = List.of(vacancies ?? (apiClient != null ? [] : demoVacancies(now ?? DateTime.now()))) {
     this.stages.addListener(_stagesChanged);
     if (settings != null) {
       settings!.addListener(notifyListeners);
@@ -38,10 +38,14 @@ class VacancyFunnelController extends ChangeNotifier {
     try {
       final response = await apiClient!.get('/vagas') as List;
 
-      debugPrint(
-        'Vagas recebidas: ${response.length}. '
-        'Conversão para FunnelVacancy ainda não implementada.',
-      );
+      if (response.isNotEmpty) {
+        final loaded = response
+            .map((item) => FunnelVacancy.fromJson(item as Map<String, dynamic>))
+            .toList();
+        _vacancies
+          ..clear()
+          ..addAll(loaded);
+      }
     } catch (e) {
       debugPrint('Erro ao carregar vagas: $e');
     } finally {
@@ -201,21 +205,32 @@ class VacancyFunnelController extends ChangeNotifier {
       throw ArgumentError('Selecione ao menos um canal de divulgação.');
     }
 
-    _vacancies.add(
-      FunnelVacancy(
-        id: 'vacancy-${DateTime.now().microsecondsSinceEpoch}-${_sequence++}',
-        role: role.trim(),
-        company: company.trim(),
-        profile: profile.trim(),
-        assignee: assignee,
-        start: start,
-        end: end,
-        channels: List.unmodifiable(channels),
-      ),
+    final newVacancy = FunnelVacancy(
+      id: 'vacancy-${DateTime.now().microsecondsSinceEpoch}-${_sequence++}',
+      role: role.trim(),
+      company: company.trim(),
+      profile: profile.trim(),
+      assignee: assignee,
+      start: start,
+      end: end,
+      channels: List.unmodifiable(channels),
     );
+
+    _vacancies.add(newVacancy);
 
     settings?.addJobRole(role.trim());
     notifyListeners();
+
+    if (apiClient != null) {
+      apiClient!.post('/vagas', {
+        'cargo': role.trim(),
+        'empresa': company.trim(),
+        'perfil': profile.trim(),
+        'responsavel': assignee,
+      }).catchError((e) {
+        debugPrint('Erro ao salvar vaga no backend: $e');
+      });
+    }
   }
 
   static List<FunnelVacancy> demoVacancies(DateTime now) {

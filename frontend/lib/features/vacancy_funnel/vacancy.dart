@@ -56,6 +56,24 @@ class FunnelVacancy {
 
   static DateTime _day(DateTime value) =>
       DateTime(value.year, value.month, value.day);
+
+  factory FunnelVacancy.fromJson(Map<String, dynamic> json) {
+    return FunnelVacancy(
+      id: json['id'] is int
+          ? 'vacancy-${json['id']}'
+          : (json['id'] as String? ?? 'vacancy-${DateTime.now().millisecondsSinceEpoch}'),
+      role: json['cargo'] as String? ?? 'Analista',
+      company: json['empresa'] as String? ?? 'Empresa Padrão',
+      profile: json['perfil'] as String? ?? '',
+      assignee: json['responsavel'] as String? ?? 'Eduarda - Analista',
+      start: DateTime.now().subtract(const Duration(days: 5)),
+      end: DateTime.now().add(const Duration(days: 10)),
+      stage: json['estagio'] as int? ?? 0,
+      applicants: json['inscritos'] as int? ?? 0,
+      idealPercentage: json['candidatos_ideais'] as int? ?? 0,
+      screeningErrors: json['erros_triagem'] as int? ?? 0,
+    );
+  }
 }
 
 enum VacancyDeadline {

@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
     email VARCHAR(150) NOT NULL UNIQUE,
     cargos_id_cargo INTEGER NOT NULL,
     projetos_id_projeto INTEGER NOT NULL,
+    senha_hash VARCHAR(255) NOT NULL DEFAULT '',
     CONSTRAINT fk_usuarios_cargo
         FOREIGN KEY (cargos_id_cargo) REFERENCES cargos (id_cargo),
     CONSTRAINT fk_usuarios_projeto
@@ -60,6 +61,12 @@ CREATE TABLE IF NOT EXISTS tarefas (
     id_cliente INTEGER,
     id_projeto INTEGER,
     id_prioridade INTEGER,
+    titulo VARCHAR(255) NOT NULL DEFAULT '',
+    status VARCHAR(50) NOT NULL DEFAULT 'a_fazer',
+    prazo_final DATE,
+    empresa VARCHAR(100),
+    responsavel VARCHAR(100),
+    estagio INTEGER NOT NULL DEFAULT 0,
     CONSTRAINT fk_tarefas_cargo
         FOREIGN KEY (id_cargo) REFERENCES cargos (id_cargo),
     CONSTRAINT fk_tarefas_usuario

@@ -79,6 +79,7 @@ class KanbanTask {
   final List<TaskAttachment> attachments;
 
   KanbanTask copyWith({
+    String? id,
     String? assignee,
     TaskPriority? priority,
     BoardStatus? status,
@@ -88,7 +89,7 @@ class KanbanTask {
     List<ChecklistItem>? checklist,
     List<TaskAttachment>? attachments,
   }) => KanbanTask(
-    id: id,
+    id: id ?? this.id,
     title: title,
     project: project,
     company: company,
@@ -106,6 +107,41 @@ class KanbanTask {
     checklist: checklist ?? this.checklist,
     attachments: attachments ?? this.attachments,
   );
+
+  factory KanbanTask.fromJson(Map<String, dynamic> json) {
+    final statusStr = (json['status'] as String? ?? 'a_fazer').toLowerCase();
+    final status = switch (statusStr) {
+      'em_andamento' => BoardStatus.inProgress,
+      'aguardando' => BoardStatus.waiting,
+      'concluido' || 'concluído' => BoardStatus.done,
+      _ => BoardStatus('A fazer'),
+    };
+
+    final priorityStr = (json['prioridade'] as String? ?? 'media').toLowerCase();
+    final priority = switch (priorityStr) {
+      'alta' => TaskPriority.high,
+      'baixa' => TaskPriority.low,
+      _ => TaskPriority.medium,
+    };
+
+    final id = json['id'] is int
+        ? 'task-${json['id']}'
+        : (json['id'] as String? ?? 'task-${DateTime.now().millisecondsSinceEpoch}');
+
+    return KanbanTask(
+      id: id,
+      title: json['titulo'] as String? ?? 'Sem título',
+      project: json['projeto'] as String? ?? 'Recrutamento',
+      company: json['empresa'] as String? ?? 'Empresa Padrão',
+      role: json['cargo'] as String? ?? 'Analista',
+      assignee: json['responsavel'] as String? ?? 'Usuário',
+      start: DateTime.now(),
+      end: DateTime.now().add(const Duration(days: 7)),
+      priority: priority,
+      status: status,
+      stage: json['estagio'] as int? ?? 0,
+    );
+  }
 }
 
 String shortDate(DateTime date) =>

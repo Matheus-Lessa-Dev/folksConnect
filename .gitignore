@@ -4,6 +4,7 @@ build/
 frontend/build/
 frontend/.dart_tool/
 backend/.dart_tool/
+postgres_data/
 .idea/
 .vscode/
 *.log

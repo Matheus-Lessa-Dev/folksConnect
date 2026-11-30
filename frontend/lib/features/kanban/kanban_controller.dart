@@ -14,7 +14,7 @@ class KanbanController extends ChangeNotifier {
     this.settings,
   }) : stages = stages ?? settings?.stages ?? FunnelStages(),
        _ownsStages = stages == null && settings == null,
-       _tasks = List.of(tasks ?? demoTasks()),
+       _tasks = List.of(tasks ?? (apiClient != null ? [] : demoTasks())),
        _now = now ?? DateTime.now {
     if (settings != null && !identical(settings!.stages, this.stages)) {
       throw ArgumentError(
@@ -47,9 +47,12 @@ class KanbanController extends ChangeNotifier {
       final response = await apiClient!.get('/tarefas') as List;
 
       if (response.isNotEmpty) {
-        debugPrint(
-          'Tarefas recebidas. Conversão para KanbanTask ainda não implementada.',
-        );
+        final loaded = response
+            .map((item) => KanbanTask.fromJson(item as Map<String, dynamic>))
+            .toList();
+        _tasks
+          ..clear()
+          ..addAll(loaded);
       }
     } catch (e) {
       debugPrint('Erro ao buscar tarefas: $e');
@@ -65,13 +68,31 @@ class KanbanController extends ChangeNotifier {
     if (apiClient == null) return;
 
     try {
-      await apiClient!.post('/tarefas', {
+      final statusCode = task.status == BoardStatus.inProgress
+          ? 'em_andamento'
+          : task.status == BoardStatus.waiting
+              ? 'aguardando'
+              : task.status == BoardStatus.done
+                  ? 'concluido'
+                  : 'a_fazer';
+
+      final response = await apiClient!.post('/tarefas', {
         'titulo': task.title,
         'projeto': task.project,
         'empresa': task.company,
         'responsavel': task.assignee,
         'prioridade': task.priority.name,
+        'status': statusCode,
       });
+
+      if (response != null && response is Map && response.containsKey('id')) {
+        final newId = response['id'] as String;
+        final index = _tasks.indexWhere((item) => item.id == task.id);
+        if (index >= 0) {
+          _tasks[index] = task.copyWith(id: newId);
+          notifyListeners();
+        }
+      }
     } catch (e) {
       debugPrint('Erro ao salvar tarefa no backend: $e');
     }
@@ -224,11 +245,38 @@ class KanbanController extends ChangeNotifier {
     }
 
     notifyListeners();
+
+    if (apiClient != null) {
+      final statusCode = task.status == BoardStatus.inProgress
+          ? 'em_andamento'
+          : task.status == BoardStatus.waiting
+              ? 'aguardando'
+              : task.status == BoardStatus.done
+                  ? 'concluido'
+                  : 'a_fazer';
+
+      apiClient!.post('/tarefas', {
+        'titulo': task.title,
+        'projeto': task.project,
+        'empresa': task.company,
+        'responsavel': task.assignee,
+        'prioridade': task.priority.name,
+        'status': statusCode,
+      }).catchError((e) {
+        debugPrint('Erro ao salvar tarefa no backend: $e');
+      });
+    }
   }
 
   void remove(String id) {
     _tasks.removeWhere((task) => task.id == id);
     notifyListeners();
+
+    if (apiClient != null) {
+      apiClient!.delete('/tarefas/$id').catchError((e) {
+        debugPrint('Erro ao excluir tarefa no backend: $e');
+      });
+    }
   }
 
   void update(KanbanTask task) {
@@ -246,6 +294,28 @@ class KanbanController extends ChangeNotifier {
         : task.copyWith();
 
     notifyListeners();
+
+    if (apiClient != null) {
+      final label = task.status.label.toLowerCase();
+      final statusCode = switch (label) {
+        'em andamento' || 'em_andamento' => 'em_andamento',
+        'aguardando' => 'aguardando',
+        'concluído' || 'concluido' => 'concluido',
+        _ => 'a_fazer',
+      };
+
+      debugPrint('Enviando PATCH /tarefas/${task.id} com status $statusCode...');
+      apiClient!.patch('/tarefas/${task.id}', {
+        'status': statusCode,
+        'estagio': task.stage,
+      }).then((res) {
+        debugPrint('PATCH /tarefas/${task.id} concluído com sucesso: $res');
+      }).catchError((e) {
+        debugPrint('Erro ao atualizar tarefa no backend: $e');
+      });
+    } else {
+      debugPrint('apiClient está nulo no KanbanController, PATCH não enviado.');
+    }
   }
 
   void advance(String id, int stage, String assignee) {
