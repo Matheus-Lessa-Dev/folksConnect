@@ -127,11 +127,13 @@ class _VacancyDetailsSheetState extends State<VacancyDetailsSheet> {
   void _save() {
     final canEdit = widget.controller.settings?.can('Editar Representante') ?? true;
     if (!canEdit) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Você não possui permissão para alterar dados do representante.'),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Você não possui permissão para alterar dados do representante.'),
+          ),
+        );
       return;
     }
 

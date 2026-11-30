@@ -55,10 +55,20 @@ class SettingsController extends ChangeNotifier {
     try {
       final response = await apiClient!.get('/usuarios') as List;
 
-      debugPrint(
-        'Usuários recebidos: ${response.length}. '
-        'Conversão para SettingsUser ainda não implementada.',
-      );
+      if (response.isNotEmpty) {
+        final loaded = response.map((item) {
+          final map = item as Map<String, dynamic>;
+          final role = map['cargo'] as String? ?? 'Assistente';
+          return SettingsUser(
+            id: map['id'] is int ? map['id'] : int.tryParse(map['id'].toString()) ?? 1,
+            name: map['nome'] as String? ?? 'Usuário',
+            email: map['email'] as String? ?? '',
+            role: role,
+            permissions: _rolePermissions[role] ?? availablePermissions.toSet(),
+          );
+        }).toList();
+        _users = loaded;
+      }
     } catch (e) {
       debugPrint('Erro ao buscar usuários: $e');
     } finally {
@@ -121,6 +131,15 @@ class SettingsController extends ChangeNotifier {
           user,
     ];
     notifyListeners();
+
+    if (apiClient != null) {
+      apiClient!.patch('/cargos/permissoes', {
+        'cargo': role,
+        'permissoes': permissions.toList(),
+      }).catchError((e) {
+        debugPrint('Erro ao atualizar permissões do cargo no backend: $e');
+      });
+    }
   }
 
   String? activeEmail;
@@ -297,11 +316,12 @@ class SettingsController extends ChangeNotifier {
     }
 
     final assignedPermissions = permissions ?? _rolePermissions[role] ?? const {};
+    final newId = _nextId++;
 
     _users = [
       ..._users,
       SettingsUser(
-        id: _nextId++,
+        id: newId,
         name: name.trim(),
         email: email.trim(),
         role: role,
@@ -311,6 +331,17 @@ class SettingsController extends ChangeNotifier {
     ];
 
     notifyListeners();
+
+    if (apiClient != null) {
+      apiClient!.post('/usuarios', {
+        'nome': name.trim(),
+        'email': email.trim(),
+        'cargo': role,
+        'senha': password.trim().isEmpty ? '12345' : password.trim(),
+      }).catchError((e) {
+        debugPrint('Erro ao criar usuário no backend: $e');
+      });
+    }
   }
 
   void changeRole(int id, String role) {
@@ -320,14 +351,38 @@ class SettingsController extends ChangeNotifier {
 
     _users = [
       for (final user in _users)
-        if (user.id == id) user.withRole(role) else user,
+        if (user.id == id)
+          SettingsUser(
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: role,
+            password: user.password,
+            permissions: _rolePermissions[role] ?? user.permissions,
+          )
+        else
+          user,
     ];
 
     notifyListeners();
+
+    if (apiClient != null) {
+      apiClient!.patch('/usuarios/$id', {
+        'cargo': role,
+      }).catchError((e) {
+        debugPrint('Erro ao atualizar cargo no backend: $e');
+      });
+    }
   }
 
   void removeUser(int id) {
     _users = _users.where((user) => user.id != id).toList();
     notifyListeners();
+
+    if (apiClient != null) {
+      apiClient!.delete('/usuarios/$id').catchError((e) {
+        debugPrint('Erro ao excluir usuário no backend: $e');
+      });
+    }
   }
 }
