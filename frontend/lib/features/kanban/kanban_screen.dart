@@ -55,6 +55,29 @@ class _KanbanScreenState extends State<KanbanScreen> {
     ).showSnackBar(const SnackBar(content: Text('Tarefa criada.')));
   }
 
+  Future<void> _pickDateRange() async {
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2030),
+      initialDateRange: DateTimeRange(
+        start: _controller.filterStartDate,
+        end: _controller.filterEndDate,
+      ),
+    );
+    if (!mounted || picked == null) return;
+    _controller.setDateFilter(picked.start, picked.end);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'Período: ${shortDate(picked.start)} a ${shortDate(picked.end)}',
+          ),
+        ),
+      );
+  }
+
   void _open(KanbanTask task) => showFolksSheet<void>(
     context,
     TaskDetailsSheet(controller: _controller, taskId: task.id),
@@ -351,18 +374,38 @@ class _KanbanScreenState extends State<KanbanScreen> {
                     Positioned(
                       right: 28,
                       bottom: 15,
-                      child: SizedBox(
-                        width: 49,
-                        height: 49,
-                        child: FloatingActionButton.small(
-                          heroTag: 'new-task',
-                          tooltip: 'Nova tarefa',
-                          backgroundColor: FolksColors.gold,
-                          foregroundColor: FolksColors.white,
-                          shape: const CircleBorder(),
-                          onPressed: _create,
-                          child: const Icon(Icons.add, size: 28),
-                        ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          SizedBox(
+                            width: 42,
+                            height: 42,
+                            child: FloatingActionButton.small(
+                              heroTag: 'filter-date',
+                              tooltip: 'Filtrar por período',
+                              backgroundColor: FolksColors.purple,
+                              foregroundColor: FolksColors.white,
+                              shape: const CircleBorder(),
+                              onPressed: _pickDateRange,
+                              child: const Icon(Icons.calendar_today, size: 20),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            width: 49,
+                            height: 49,
+                            child: FloatingActionButton.small(
+                              heroTag: 'new-task',
+                              tooltip: 'Nova tarefa',
+                              backgroundColor: FolksColors.gold,
+                              foregroundColor: FolksColors.white,
+                              shape: const CircleBorder(),
+                              onPressed: _create,
+                              child: const Icon(Icons.add, size: 28),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

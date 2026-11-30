@@ -146,6 +146,29 @@ class KanbanController extends ChangeNotifier {
     'Concluído',
   ];
 
+  DateTime _filterStartDate = DateTime(
+    DateTime.now().year,
+    DateTime.now().month,
+    1,
+  );
+  DateTime _filterEndDate = DateTime(
+    DateTime.now().year,
+    DateTime.now().month + 1,
+    0,
+    23,
+    59,
+    59,
+  );
+
+  DateTime get filterStartDate => _filterStartDate;
+  DateTime get filterEndDate => _filterEndDate;
+
+  void setDateFilter(DateTime start, DateTime end) {
+    _filterStartDate = DateTime(start.year, start.month, start.day);
+    _filterEndDate = DateTime(end.year, end.month, end.day, 23, 59, 59);
+    notifyListeners();
+  }
+
   String get filter => _filter;
   bool get listView => _listView;
 
@@ -157,7 +180,17 @@ class KanbanController extends ChangeNotifier {
   List<KanbanTask> get tasks => List.unmodifiable(_tasks);
 
   List<KanbanTask> get visibleTasks => _tasks
-      .where((task) => _filter == 'Todos' || task.project == _filter)
+      .where((task) {
+        final matchesProject = _filter == 'Todos' || task.project == _filter;
+        final matchesDate =
+            task.start.isBefore(
+              _filterEndDate.add(const Duration(seconds: 1)),
+            ) &&
+            task.end.isAfter(
+              _filterStartDate.subtract(const Duration(seconds: 1)),
+            );
+        return matchesProject && matchesDate;
+      })
       .toList(growable: false);
 
   List<ChecklistItem> get configuredChecklist => settings == null

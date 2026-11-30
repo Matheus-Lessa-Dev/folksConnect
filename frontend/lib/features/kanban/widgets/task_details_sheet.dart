@@ -216,8 +216,8 @@ class _TaskDetailsSheetState extends State<TaskDetailsSheet> {
               spacing: 24,
               runSpacing: 8,
               children: [
-                Text('Início: ${shortDate(task.start)}/${task.start.year}'),
-                Text('Fim: ${shortDate(task.end)}/${task.end.year}'),
+                Text('Início: ${_formatDate(task.start)}'),
+                Text('Fim: ${_formatDate(task.end)}'),
               ],
             ),
           ),
@@ -452,4 +452,11 @@ class _AdvanceStageDialogState extends State<AdvanceStageDialog> {
       ),
     ],
   );
+}
+
+String _formatDate(DateTime date) {
+  final day = date.day.toString().padLeft(2, '0');
+  final month = date.month.toString().padLeft(2, '0');
+  final year = date.year;
+  return '$day/$month/$year';
 }

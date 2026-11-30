@@ -118,6 +118,7 @@ void main() {
       throwsArgumentError,
     );
     expect(controller.tasks, isEmpty);
+    controller.setDateFilter(DateTime(2026, 10, 1), DateTime(2026, 10, 31));
     controller.add(task(DateTime(2026, 10, 19), DateTime(2026, 10, 20)));
     expect(controller.filter, 'Recrutamento');
     expect(controller.visibleTasks.single.title, 'Nova triagem');
