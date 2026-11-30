@@ -179,6 +179,23 @@ class VacancyFunnelController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void updateClient(VacancyClient client) {
+    final company = client.company.trim();
+    if (company.isEmpty) {
+      throw ArgumentError('Informe a empresa.');
+    }
+    final index = _clients.indexWhere(
+      (item) => item.company.trim().toLowerCase() == company.toLowerCase(),
+    );
+    if (index >= 0) {
+      _clients[index] = client;
+    } else {
+      _clients.add(client);
+    }
+    settings?.addCompany(company);
+    notifyListeners();
+  }
+
   void add({
     required String role,
     required String company,

@@ -165,12 +165,26 @@ Future<void> main() async {
 
         try {
           final pool = _getPool();
-          final result = await pool.execute(
+          var result = await pool.execute(
             Sql.named('SELECT id_tarefa, titulo, status, empresa, responsavel, estagio FROM tarefas ORDER BY id_tarefa ASC'),
           );
 
-          if (result.isNotEmpty) {
-            final tarefas = result.map((row) {
+          var rows = result.toList();
+          if (rows.isEmpty) {
+            print('Tabela tarefas vazia no PostgreSQL, inserindo dados iniciais...');
+            await pool.execute(
+              Sql.named("INSERT INTO tarefas (titulo, status, empresa, responsavel, prazo_inicial, id_cargo, id_usuario) VALUES "
+                  "('Triagem — Analista Financeiro Jr.', 'a_fazer', 'Faculdade Donaduzzi', 'Joabe — Analista', CURRENT_DATE, 1, 1), "
+                  "('Consultoria — Acompanhamento da equipe', 'em_andamento', 'Spotty', 'Eduarda — Analista', CURRENT_DATE, 1, 4)"),
+            );
+            result = await pool.execute(
+              Sql.named('SELECT id_tarefa, titulo, status, empresa, responsavel, estagio FROM tarefas ORDER BY id_tarefa ASC'),
+            );
+            rows = result.toList();
+          }
+
+          if (rows.isNotEmpty) {
+            final tarefas = rows.map((row) {
               final map = row.toColumnMap();
               return {
                 'id': 'task-${map['id_tarefa']}',
@@ -181,11 +195,14 @@ Future<void> main() async {
                 'estagio': map['estagio'] ?? 0,
               };
             }).toList();
+            print('Tarefas carregadas com sucesso do PostgreSQL: ${tarefas.length} tarefas');
             return _jsonResponse(tarefas);
           }
-        } catch (dbError) {
-          print('Erro no PostgreSQL ao buscar tarefas: $dbError');
+        } catch (dbError, stackTrace) {
+          print('Erro no PostgreSQL ao buscar tarefas: $dbError\n$stackTrace');
         }
+
+        print('AVISO: Usando tarefas estáticas de fallback em memória!');
 
         final tarefas = [
           {
@@ -268,24 +285,21 @@ Future<void> main() async {
         final idNum = _parseTaskId(id);
 
         if (idNum != null && payload.containsKey('status')) {
-          try {
-            final pool = _getPool();
-            await pool.execute(
-              Sql.named('UPDATE tarefas SET status = @status WHERE id_tarefa = @id'),
-              parameters: {
-                'status': payload['status'],
-                'id': idNum,
-              },
-            );
-            print('Tarefa $idNum atualizada para status ${payload['status']} no PostgreSQL.');
-          } catch (dbError) {
-            print('Erro ao atualizar status da tarefa no BD: $dbError');
-          }
+          final pool = _getPool();
+          await pool.execute(
+            Sql.named('UPDATE tarefas SET status = @status WHERE id_tarefa = @id'),
+            parameters: {
+              'status': payload['status'],
+              'id': idNum,
+            },
+          );
+          print('Tarefa $idNum atualizada para status ${payload['status']} no PostgreSQL.');
         }
 
         return _jsonResponse({'mensagem': 'Status atualizado com sucesso.'});
       } catch (e) {
-        return _jsonResponse({'erro': 'Erro ao atualizar tarefa'}, statusCode: 500);
+        print('Erro ao atualizar tarefa no BD: $e');
+        return _jsonResponse({'erro': 'Erro ao atualizar tarefa: $e'}, statusCode: 500);
       }
     })
 
@@ -325,6 +339,44 @@ Future<void> main() async {
           return _jsonResponse({'erro': 'Não autorizado'}, statusCode: 401);
         }
 
+        try {
+          final pool = _getPool();
+          var result = await pool.execute(
+            Sql.named('SELECT id_vaga, cargo, perfil_deixado FROM vagas ORDER BY id_vaga ASC'),
+          );
+
+          var rows = result.toList();
+          if (rows.isEmpty) {
+            print('Tabela vagas vazia no PostgreSQL, inserindo dados iniciais...');
+            await pool.execute(
+              Sql.named("INSERT INTO vagas (cargo, perfil_deixado, prazo_inicial, prazo_final, id_divulgacao, clientes_id_cliente, usuarios_id_usuario, usuarios_cargos_id_cargo) VALUES "
+                  "('Analista Financeiro Jr.', 'Análise financeira e indicadores', CURRENT_DATE, CURRENT_DATE + INTERVAL '30 days', 1, 1, 1, 1), "
+                  "('Desenvolvedor Sênior', 'Desenvolvimento e manutenção de sistemas', CURRENT_DATE, CURRENT_DATE + INTERVAL '30 days', 1, 2, 1, 1)"),
+            );
+            result = await pool.execute(
+              Sql.named('SELECT id_vaga, cargo, perfil_deixado FROM vagas ORDER BY id_vaga ASC'),
+            );
+            rows = result.toList();
+          }
+
+          if (rows.isNotEmpty) {
+            final vagas = rows.map((row) {
+              final map = row.toColumnMap();
+              return {
+                'id': 'vacancy-${map['id_vaga']}',
+                'cargo': map['cargo'] ?? 'Cargo',
+                'empresa': 'Faculdade Donaduzzi',
+                'perfil': map['perfil_deixado'] ?? '',
+                'responsavel': 'Eduarda — Analista',
+              };
+            }).toList();
+            print('Vagas carregadas com sucesso do PostgreSQL: ${vagas.length} vagas');
+            return _jsonResponse(vagas);
+          }
+        } catch (dbError, stackTrace) {
+          print('Erro no PostgreSQL ao buscar vagas: $dbError\n$stackTrace');
+        }
+
         final vagas = [
           {
             'id': 'vacancy-1',
@@ -356,6 +408,28 @@ Future<void> main() async {
           return _jsonResponse({'erro': 'Não autorizado'}, statusCode: 401);
         }
 
+        try {
+          final pool = _getPool();
+          final result = await pool.execute(
+            Sql.named('SELECT id_usuario, email, nome, role FROM usuarios ORDER BY id_usuario ASC'),
+          );
+
+          if (result.isNotEmpty) {
+            final usuarios = result.map((row) {
+              final map = row.toColumnMap();
+              return {
+                'id': map['id_usuario'],
+                'nome': map['nome'] ?? 'Usuário',
+                'email': map['email'],
+                'cargo': map['role'] ?? 'Assistente',
+              };
+            }).toList();
+            return _jsonResponse(usuarios);
+          }
+        } catch (dbError) {
+          print('Erro no PostgreSQL ao buscar usuários: $dbError');
+        }
+
         final usuarios = [
           {'id': 1, 'nome': 'Ana Munaro', 'email': 'ana@example.com', 'cargo': 'Assistente'},
           {'id': 2, 'nome': 'Matheus Lessa', 'email': 'matheus@example.com', 'cargo': 'Gerente'},
@@ -366,6 +440,133 @@ Future<void> main() async {
         return _jsonResponse(usuarios);
       } catch (e) {
         return _jsonResponse({'erro': 'Erro ao listar usuários'}, statusCode: 500);
+      }
+    })
+
+    // 9. Criar Usuário (POST /api/usuarios)
+    ..post('/api/usuarios', (Request request) async {
+      try {
+        final authHeader = request.headers['authorization'];
+        if (authHeader == null || !authHeader.startsWith('Bearer ')) {
+          return _jsonResponse({'erro': 'Não autorizado'}, statusCode: 401);
+        }
+
+        final bodyText = await request.readAsString();
+        final payload = jsonDecode(bodyText) as Map<String, dynamic>;
+        final email = payload['email'] as String? ?? '';
+        final nome = payload['nome'] as String? ?? '';
+        final role = payload['cargo'] as String? ?? 'Assistente';
+        final senha = payload['senha'] as String? ?? '12345';
+        final senhaHash = BCrypt.hashpw(senha, BCrypt.gensalt());
+
+        try {
+          final pool = _getPool();
+          final result = await pool.execute(
+            Sql.named('INSERT INTO usuarios (email, nome, role, senha_hash, cargos_id_cargo, projetos_id_projeto) '
+                'VALUES (@email, @nome, @role, @senhaHash, 1, 1) RETURNING id_usuario'),
+            parameters: {
+              'email': email,
+              'nome': nome,
+              'role': role,
+              'senhaHash': senhaHash,
+            },
+          );
+          final newId = result.isNotEmpty ? result.first.toColumnMap()['id_usuario'] : 1;
+          return _jsonResponse({
+            'id': newId,
+            'nome': nome,
+            'email': email,
+            'cargo': role,
+          }, statusCode: 201);
+        } catch (dbError) {
+          print('Erro ao inserir usuário no BD: $dbError');
+          return _jsonResponse({'id': 99, 'mensagem': 'Usuário salvo em memória.'}, statusCode: 201);
+        }
+      } catch (e) {
+        return _jsonResponse({'erro': 'Erro ao criar usuário'}, statusCode: 500);
+      }
+    })
+
+    // 10. Atualizar Cargo de Usuário (PATCH /api/usuarios/<id>)
+    ..patch('/api/usuarios/<id>', (Request request, String id) async {
+      try {
+        final authHeader = request.headers['authorization'];
+        if (authHeader == null || !authHeader.startsWith('Bearer ')) {
+          return _jsonResponse({'erro': 'Não autorizado'}, statusCode: 401);
+        }
+
+        final bodyText = await request.readAsString();
+        final payload = jsonDecode(bodyText) as Map<String, dynamic>;
+        final idNum = int.tryParse(id);
+
+        if (idNum != null && payload.containsKey('cargo')) {
+          try {
+            final pool = _getPool();
+            await pool.execute(
+              Sql.named('UPDATE usuarios SET role = @role WHERE id_usuario = @id'),
+              parameters: {
+                'role': payload['cargo'],
+                'id': idNum,
+              },
+            );
+            print('Usuário $idNum atualizado para cargo ${payload['cargo']} no PostgreSQL.');
+          } catch (dbError) {
+            print('Erro ao atualizar cargo no BD: $dbError');
+          }
+        }
+
+        return _jsonResponse({'mensagem': 'Cargo atualizado com sucesso.'});
+      } catch (e) {
+        return _jsonResponse({'erro': 'Erro ao atualizar usuário'}, statusCode: 500);
+      }
+    })
+
+    // 11. Remover Usuário (DELETE /api/usuarios/<id>)
+    ..delete('/api/usuarios/<id>', (Request request, String id) async {
+      try {
+        final authHeader = request.headers['authorization'];
+        if (authHeader == null || !authHeader.startsWith('Bearer ')) {
+          return _jsonResponse({'erro': 'Não autorizado'}, statusCode: 401);
+        }
+
+        final idNum = int.tryParse(id);
+        if (idNum != null) {
+          try {
+            final pool = _getPool();
+            await pool.execute(
+              Sql.named('DELETE FROM usuarios WHERE id_usuario = @id'),
+              parameters: {'id': idNum},
+            );
+            print('Usuário $idNum removido do PostgreSQL.');
+          } catch (dbError) {
+            print('Erro ao excluir usuário no BD: $dbError');
+          }
+        }
+
+        return _jsonResponse({'mensagem': 'Tarefa removida com sucesso.'});
+      } catch (e) {
+        return _jsonResponse({'erro': 'Erro ao remover usuário'}, statusCode: 500);
+      }
+    })
+
+    // 12. Atualizar Permissões de Cargo (PATCH /api/cargos/permissoes)
+    ..patch('/api/cargos/permissoes', (Request request) async {
+      try {
+        final authHeader = request.headers['authorization'];
+        if (authHeader == null || !authHeader.startsWith('Bearer ')) {
+          return _jsonResponse({'erro': 'Não autorizado'}, statusCode: 401);
+        }
+
+        final bodyText = await request.readAsString();
+        final payload = jsonDecode(bodyText) as Map<String, dynamic>;
+        final cargo = payload['cargo'] as String?;
+        final permissoes = payload['permissoes'] as List?;
+
+        print('Permissões do cargo "$cargo" atualizadas: ${permissoes?.join(', ')}');
+
+        return _jsonResponse({'mensagem': 'Permissões do cargo atualizadas com sucesso.'});
+      } catch (e) {
+        return _jsonResponse({'erro': 'Erro ao atualizar permissões do cargo: $e'}, statusCode: 500);
       }
     });
 

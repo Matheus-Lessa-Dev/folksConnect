@@ -64,3 +64,10 @@ VALUES
     ('Triagem — Analista Financeiro Jr.', 1, 1, CURRENT_DATE, CURRENT_DATE + INTERVAL '2 days', 'Faculdade Donaduzzi', 'Joabe — Analista', 'a_fazer', 1, 1),
     ('Consultoria — Acompanhamento da equipe', 1, 4, CURRENT_DATE, CURRENT_DATE + INTERVAL '4 days', 'Spotty', 'Eduarda — Analista', 'em_andamento', 2, 3)
 ON CONFLICT DO NOTHING;
+
+-- Inserir vagas iniciais de demonstração
+INSERT INTO vagas (cargo, perfil_deixado, prazo_inicial, prazo_final, id_divulgacao, clientes_id_cliente, usuarios_id_usuario, usuarios_cargos_id_cargo)
+VALUES
+    ('Analista Financeiro Jr.', 'Análise financeira e indicadores', CURRENT_DATE, CURRENT_DATE + INTERVAL '30 days', 1, 1, 1, 1),
+    ('Desenvolvedor Sênior', 'Desenvolvimento e manutenção de sistemas', CURRENT_DATE, CURRENT_DATE + INTERVAL '30 days', 1, 2, 1, 1)
+ON CONFLICT DO NOTHING;

@@ -38,12 +38,29 @@ class _VacancyDetailsSheetState extends State<VacancyDetailsSheet> {
     text: '${widget.vacancy.screeningErrors}',
   );
 
+  late final _client = widget.controller.clients
+      .where((c) => c.company == widget.vacancy.company)
+      .firstOrNull;
+
+  late final _representative = TextEditingController(
+    text: _client?.representative ?? '',
+  );
+  late final _contact = TextEditingController(
+    text: _client?.contact ?? '',
+  );
+  late final _representativeEmail = TextEditingController(
+    text: _client?.email ?? '',
+  );
+
   @override
   void dispose() {
     _profile.dispose();
     _applicants.dispose();
     _ideal.dispose();
     _errors.dispose();
+    _representative.dispose();
+    _contact.dispose();
+    _representativeEmail.dispose();
     super.dispose();
   }
 
@@ -108,6 +125,18 @@ class _VacancyDetailsSheetState extends State<VacancyDetailsSheet> {
   }
 
   void _save() {
+    final canEdit = widget.controller.settings?.can('Editar Representante') ?? true;
+    if (!canEdit) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Você não possui permissão para alterar dados do representante.'),
+          ),
+        );
+      return;
+    }
+
     final invalid = _form.currentState!.validateGranularly();
     setState(() {
       _dateError = _end.isBefore(_start)
@@ -129,33 +158,18 @@ class _VacancyDetailsSheetState extends State<VacancyDetailsSheet> {
       idealPercentage: int.parse(_ideal.text),
       screeningErrors: int.parse(_errors.text),
     );
+    widget.controller.updateClient(
+      VacancyClient(
+        company: widget.vacancy.company,
+        representative: _representative.text.trim(),
+        contact: _contact.text.trim(),
+        email: _representativeEmail.text.trim(),
+      ),
+    );
     Navigator.pop(context);
   }
 
-  Widget _value(String label, String value, {IconData? icon}) => Padding(
-    padding: const EdgeInsets.only(bottom: 6),
-    child: Semantics(
-      label: label,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: FolksColors.field,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            children: [
-              if (icon != null) ...[
-                Icon(icon, size: 16),
-                const SizedBox(width: 8),
-              ],
-              Expanded(child: Text(value.isEmpty ? 'Não informado' : value)),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
+
 
   Widget _metric(
     String label,
@@ -190,9 +204,6 @@ class _VacancyDetailsSheetState extends State<VacancyDetailsSheet> {
   @override
   Widget build(BuildContext context) {
     final vacancy = widget.vacancy;
-    final client = widget.controller.clients
-        .where((client) => client.company == vacancy.company)
-        .firstOrNull;
     final deadline = vacancy.deadline(DateTime.now());
     final (status, color) = switch (deadline) {
       VacancyDeadline.overdue => ('Atenção', FolksColors.red),
@@ -267,9 +278,33 @@ class _VacancyDetailsSheetState extends State<VacancyDetailsSheet> {
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 6),
-          _value('Representante', client?.representative ?? ''),
-          _value('Contato', client?.contact ?? '', icon: Icons.phone_outlined),
-          _value('E-mail', client?.email ?? '', icon: Icons.mail_outline),
+          TextFormField(
+            controller: _representative,
+            decoration: const InputDecoration(
+              labelText: 'Representante',
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: 8),
+          TextFormField(
+            controller: _contact,
+            decoration: const InputDecoration(
+              labelText: 'Contato',
+              prefixIcon: Icon(Icons.phone_outlined, size: 18),
+              isDense: true,
+            ),
+            keyboardType: TextInputType.phone,
+          ),
+          const SizedBox(height: 8),
+          TextFormField(
+            controller: _representativeEmail,
+            decoration: const InputDecoration(
+              labelText: 'E-mail',
+              prefixIcon: Icon(Icons.mail_outline, size: 18),
+              isDense: true,
+            ),
+            keyboardType: TextInputType.emailAddress,
+          ),
           const SizedBox(height: 8),
           _metric('Candidatos inscritos', _applicants),
           _metric('Candidatos ideais', _ideal, max: 100, suffix: '%'),

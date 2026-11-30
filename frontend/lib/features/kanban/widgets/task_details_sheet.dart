@@ -84,11 +84,13 @@ class _TaskDetailsSheetState extends State<TaskDetailsSheet> {
   Future<void> _deleteTask() async {
     final canDelete = widget.controller.settings?.can('Excluir Tarefas') ?? true;
     if (!canDelete) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Você não possui permissão para excluir tarefas.'),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Você não possui permissão para excluir tarefas.'),
+          ),
+        );
       return;
     }
 

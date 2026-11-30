@@ -63,11 +63,13 @@ class _KanbanScreenState extends State<KanbanScreen> {
   Future<void> _deleteTask(KanbanTask task) async {
     final canDelete = _controller.settings?.can('Excluir Tarefas') ?? true;
     if (!canDelete) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Você não possui permissão para excluir tarefas.'),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Você não possui permissão para excluir tarefas.'),
+          ),
+        );
       return;
     }
 
